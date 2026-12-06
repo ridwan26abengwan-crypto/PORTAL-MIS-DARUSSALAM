@@ -1,0 +1,6 @@
+{
+  "name": "Portal Resmi MIS Darussalam Wanasari",
+  "description": "Website Portal Resmi dan Sistem Informasi Manajemen Madrasah Ibtidaiyah Darussalam (YPI-DTQ) Wanasari, Kec. Ciasem, Kab. Subang.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

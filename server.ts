@@ -1,0 +1,213 @@
+import express from 'express';
+import fs from 'fs';
+import path from 'path';
+import crypto from 'crypto';
+import dotenv from 'dotenv';
+
+dotenv.config();
+
+const PORT = 3000;
+const ROOT_DIR = process.cwd();
+const UPLOADS_DIR = path.resolve(ROOT_DIR, 'uploads');
+const DIST_DIR = path.resolve(ROOT_DIR, 'dist');
+
+if (!fs.existsSync(UPLOADS_DIR)) {
+  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+}
+
+const ALLOWED_EXTENSIONS: Record<string, string[]> = {
+  '.jpg': ['image/jpeg'],
+  '.jpeg': ['image/jpeg'],
+  '.png': ['image/png'],
+  '.webp': ['image/webp'],
+  '.pdf': ['application/pdf'],
+  '.docx': ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/octet-stream'],
+  '.xlsx': ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/octet-stream'],
+};
+
+const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
+
+let cachedCerts: Record<string, string> = {};
+let certsFetchedAt = 0;
+
+async function verifyFirebaseBearerToken(authHeader: string | undefined): Promise<{ uid: string; email?: string; email_verified?: boolean } | null> {
+  if (!authHeader || !authHeader.startsWith('Bearer ')) return null;
+  const token = authHeader.slice(7).trim();
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
+
+  try {
+    const headerJson = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8')) as { kid?: string; alg?: string };
+    const payloadJson = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8')) as {
+      aud?: string;
+      iss?: string;
+      sub?: string;
+      exp?: number;
+      email?: string;
+      email_verified?: boolean;
+    };
+
+    const configPath = path.resolve(ROOT_DIR, 'firebase-applet-config.json');
+    const fbConfig = JSON.parse(fs.readFileSync(configPath, 'utf8')) as { projectId: string };
+    const nowSec = Math.floor(Date.now() / 1000);
+
+    if (!payloadJson.sub || !payloadJson.exp || payloadJson.exp < nowSec) return null;
+    if (payloadJson.aud !== fbConfig.projectId) return null;
+    if (payloadJson.iss !== `https://securetoken.google.com/${fbConfig.projectId}`) return null;
+    if (headerJson.alg !== 'RS256' || !headerJson.kid) return null;
+
+    if (Date.now() - certsFetchedAt > 3600_000 || !cachedCerts[headerJson.kid]) {
+      const resp = await fetch('https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com');
+      if (!resp.ok) return null;
+      cachedCerts = (await resp.json()) as Record<string, string>;
+      certsFetchedAt = Date.now();
+    }
+
+    const cert = cachedCerts[headerJson.kid];
+    if (!cert) return null;
+
+    const verifier = crypto.createVerify('RSA-SHA256');
+    verifier.update(`${parts[0]}.${parts[1]}`);
+    const signature = Buffer.from(parts[2], 'base64url');
+    const valid = verifier.verify(cert, signature);
+    if (!valid) return null;
+
+    return {
+      uid: payloadJson.sub,
+      email: payloadJson.email,
+      email_verified: payloadJson.email_verified,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function getFileTypeCategory(ext: string): 'pdf' | 'docx' | 'xlsx' | 'other' {
+  if (ext === '.pdf') return 'pdf';
+  if (ext === '.docx') return 'docx';
+  if (ext === '.xlsx') return 'xlsx';
+  return 'other';
+}
+
+async function startServer() {
+  const app = express();
+  app.disable('x-powered-by');
+  app.use(express.json({ limit: '8mb' }));
+
+  app.get('/api/health', (_req, res) => {
+    res.json({ ok: true, service: 'mis-darussalam-wanasari' });
+  });
+
+  app.get('/sitemap.xml', (req, res) => {
+    const baseUrl = process.env.APP_URL && process.env.APP_URL !== 'MY_APP_URL'
+      ? process.env.APP_URL.replace(/\/$/, '')
+      : `${req.protocol}://${req.get('host')}`;
+    const routes = ['/', '/profil', '/berita', '/agenda', '/galeri', '/dokumen', '/ppdb'];
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${routes
+      .map((r) => `  <url><loc>${baseUrl}${r}</loc><changefreq>daily</changefreq><priority>${r === '/' ? '1.0' : '0.8'}</priority></url>`)
+      .join('\n')}\n</urlset>`;
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.send(xml);
+  });
+
+  app.post('/api/upload', async (req, res) => {
+    try {
+      const body = req.body as {
+        fileName?: unknown;
+        mimeType?: unknown;
+        base64Data?: unknown;
+        scope?: unknown;
+      };
+
+      const scope = body.scope === 'ppdb' ? 'ppdb' : 'admin';
+      if (scope === 'admin') {
+        const user = await verifyFirebaseBearerToken(req.headers.authorization);
+        if (!user || !user.email_verified) {
+          res.status(401).json({ error: 'Autentikasi administrator terverifikasi diperlukan untuk mengunggah berkas.' });
+          return;
+        }
+      }
+
+      if (typeof body.fileName !== 'string' || typeof body.base64Data !== 'string' || typeof body.mimeType !== 'string') {
+        res.status(400).json({ error: 'Payload unggahan tidak valid.' });
+        return;
+      }
+
+      const rawExt = path.extname(body.fileName).toLowerCase();
+      const allowedMimes = ALLOWED_EXTENSIONS[rawExt];
+      if (!allowedMimes) {
+        res.status(400).json({ error: 'Tipe berkas tidak diizinkan. Gunakan JPG, PNG, WEBP, PDF, DOCX, atau XLSX.' });
+        return;
+      }
+
+      if (scope === 'ppdb' && !['.jpg', '.jpeg', '.png', '.webp', '.pdf'].includes(rawExt)) {
+        res.status(400).json({ error: 'Dokumen PPDB hanya mendukung JPG, PNG, WEBP, atau PDF.' });
+        return;
+      }
+
+      if (!allowedMimes.includes(body.mimeType) && body.mimeType !== '') {
+        res.status(400).json({ error: 'Format MIME berkas tidak sesuai.' });
+        return;
+      }
+
+      const cleanBase64 = body.base64Data.includes(',') ? body.base64Data.split(',')[1] : body.base64Data;
+      const buffer = Buffer.from(cleanBase64, 'base64');
+      if (buffer.length === 0 || buffer.length > MAX_FILE_BYTES) {
+        res.status(400).json({ error: 'Ukuran berkas harus antara 1 byte hingga 5 MB.' });
+        return;
+      }
+
+      const safeBase = path.basename(body.fileName, rawExt).replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 48) || 'berkas';
+      const uniqueName = `${scope}-${Date.now()}-${crypto.randomBytes(4).toString('hex')}-${safeBase}${rawExt}`;
+      const targetPath = path.resolve(UPLOADS_DIR, uniqueName);
+
+      if (!targetPath.startsWith(UPLOADS_DIR + path.sep)) {
+        res.status(400).json({ error: 'Path berkas tidak valid.' });
+        return;
+      }
+
+      fs.writeFileSync(targetPath, buffer);
+
+      res.json({
+        url: `/uploads/${uniqueName}`,
+        fileName: body.fileName.slice(0, 180),
+        fileType: getFileTypeCategory(rawExt),
+        fileSize: buffer.length,
+      });
+    } catch (err) {
+      console.error('Upload error:', err);
+      res.status(500).json({ error: 'Gagal memproses unggahan berkas.' });
+    }
+  });
+
+  app.get('/uploads/:filename', (req, res) => {
+    const safeName = path.basename(req.params.filename);
+    const resolved = path.resolve(UPLOADS_DIR, safeName);
+    if (!resolved.startsWith(UPLOADS_DIR + path.sep) || !fs.existsSync(resolved)) {
+      res.status(404).send('Berkas tidak ditemukan.');
+      return;
+    }
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.sendFile(resolved);
+  });
+
+  if (process.env.NODE_ENV !== 'production') {
+    const { createServer: createViteServer } = await import('vite');
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else {
+    app.use(express.static(DIST_DIR));
+    app.get('*', (_req, res) => {
+      res.sendFile(path.resolve(DIST_DIR, 'index.html'));
+    });
+  }
+
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Portal Resmi MIS Darussalam Wanasari listening on http://localhost:${PORT}`);
+  });
+}
+
+startServer();

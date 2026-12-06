@@ -1,0 +1,370 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Akun pengguna administrator dan operator portal MIS Darussalam Wanasari.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 160 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "photoUrl": { "type": "string", "maxLength": 500 },
+        "role": { "type": "string", "enum": ["super_admin", "admin", "operator"] },
+        "status": { "type": "string", "enum": ["active", "inactive"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "status", "createdAt", "updatedAt"]
+    },
+    "AdminMember": {
+      "title": "AdminMember",
+      "description": "Daftar otorisasi administrator terverifikasi.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 160 },
+        "role": { "type": "string", "enum": ["super_admin", "admin"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role", "createdAt", "updatedAt"]
+    },
+    "SchoolProfile": {
+      "title": "SchoolProfile",
+      "description": "Profil lengkap madrasah: sejarah, visi, misi, tujuan, sambutan kepala madrasah, struktur organisasi, dan fasilitas.",
+      "type": "object",
+      "properties": {
+        "npsn": { "type": "string", "maxLength": 32 },
+        "nsm": { "type": "string", "maxLength": 32 },
+        "accreditation": { "type": "string", "maxLength": 32 },
+        "history": { "type": "string", "maxLength": 10000 },
+        "vision": { "type": "string", "maxLength": 2000 },
+        "mission": { "type": "array", "description": "Maksimal 20 butir misi" },
+        "goals": { "type": "array", "description": "Maksimal 20 butir tujuan" },
+        "principalName": { "type": "string", "maxLength": 120 },
+        "principalTitle": { "type": "string", "maxLength": 120 },
+        "principalGreeting": { "type": "string", "maxLength": 6000 },
+        "principalPhotoUrl": { "type": "string", "maxLength": 500 },
+        "organizationStructure": { "type": "array", "description": "Maksimal 25 item struktur organisasi" },
+        "facilities": { "type": "array", "description": "Maksimal 25 item fasilitas madrasah" },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["history", "vision", "mission", "goals", "principalName", "principalGreeting", "updatedBy", "updatedAt"]
+    },
+    "News": {
+      "title": "News",
+      "description": "Artikel berita resmi MIS Darussalam Wanasari.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 3, "maxLength": 220 },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 240, "pattern": "^[a-z0-9\\-]+$" },
+        "excerpt": { "type": "string", "maxLength": 500 },
+        "content": { "type": "string", "minLength": 10, "maxLength": 30000 },
+        "category": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "imageUrl": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["draft", "published"] },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "publishedAt": { "type": "string", "maxLength": 40 },
+        "views": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "slug", "excerpt", "content", "category", "imageUrl", "status", "authorId", "authorName", "publishedAt", "views", "createdAt", "updatedAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Pengumuman resmi madrasah.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 3, "maxLength": 220 },
+        "content": { "type": "string", "minLength": 5, "maxLength": 10000 },
+        "priority": { "type": "string", "enum": ["normal", "important", "urgent"] },
+        "status": { "type": "string", "enum": ["draft", "published"] },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "publishedAt": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "content", "priority", "status", "authorId", "publishedAt", "createdAt", "updatedAt"]
+    },
+    "Event": {
+      "title": "Event",
+      "description": "Agenda kegiatan madrasah.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "description": { "type": "string", "maxLength": 5000 },
+        "date": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "time": { "type": "string", "maxLength": 60 },
+        "location": { "type": "string", "maxLength": 180 },
+        "category": { "type": "string", "maxLength": 60 },
+        "status": { "type": "string", "enum": ["upcoming", "ongoing", "completed", "cancelled"] },
+        "isPublic": { "type": "boolean" },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "description", "date", "time", "location", "category", "status", "isPublic", "createdBy", "createdAt", "updatedAt"]
+    },
+    "GalleryAlbum": {
+      "title": "GalleryAlbum",
+      "description": "Album galeri dokumentasi madrasah.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "category": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "coverUrl": { "type": "string", "maxLength": 500 },
+        "isPublic": { "type": "boolean" },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "description", "coverUrl", "isPublic", "createdBy", "createdAt", "updatedAt"]
+    },
+    "GalleryItem": {
+      "title": "GalleryItem",
+      "description": "Item foto atau video dalam galeri dokumentasi.",
+      "type": "object",
+      "properties": {
+        "albumId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "category": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "mediaType": { "type": "string", "enum": ["photo", "video"] },
+        "mediaUrl": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "thumbnailUrl": { "type": "string", "maxLength": 500 },
+        "featured": { "type": "boolean" },
+        "isPublic": { "type": "boolean" },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["albumId", "title", "category", "mediaType", "mediaUrl", "thumbnailUrl", "featured", "isPublic", "createdBy", "createdAt", "updatedAt"]
+    },
+    "DocumentItem": {
+      "title": "DocumentItem",
+      "description": "Dokumen resmi madrasah yang dapat diunduh.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "category": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "fileType": { "type": "string", "enum": ["pdf", "docx", "xlsx", "other"] },
+        "fileSize": { "type": "number" },
+        "fileUrl": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "isPublic": { "type": "boolean" },
+        "uploadedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "description", "fileName", "fileType", "fileSize", "fileUrl", "isPublic", "uploadedBy", "createdAt", "updatedAt"]
+    },
+    "Student": {
+      "title": "Student",
+      "description": "Data induk peserta didik MIS Darussalam Wanasari (PII terlindungi).",
+      "type": "object",
+      "properties": {
+        "nis": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "nisn": { "type": "string", "maxLength": 40 },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "gender": { "type": "string", "enum": ["L", "P"] },
+        "grade": { "type": "string", "enum": ["1", "2", "3", "4", "5", "6"] },
+        "className": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "academicYear": { "type": "string", "minLength": 4, "maxLength": 30 },
+        "birthPlace": { "type": "string", "maxLength": 100 },
+        "birthDate": { "type": "string", "maxLength": 20 },
+        "parentName": { "type": "string", "maxLength": 140 },
+        "parentPhone": { "type": "string", "maxLength": 30 },
+        "address": { "type": "string", "maxLength": 400 },
+        "photoUrl": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["active", "graduated", "transferred"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["nis", "fullName", "gender", "grade", "className", "academicYear", "status", "createdAt", "updatedAt"]
+    },
+    "Teacher": {
+      "title": "Teacher",
+      "description": "Direktori publik Guru dan Tenaga Kependidikan (GTK).",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "nip": { "type": "string", "maxLength": 50 },
+        "position": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "subject": { "type": "string", "maxLength": 120 },
+        "employmentStatus": { "type": "string", "enum": ["PNS", "PPPK", "GTY", "GTT", "Tendik"] },
+        "education": { "type": "string", "maxLength": 80 },
+        "photoUrl": { "type": "string", "maxLength": 500 },
+        "isPublic": { "type": "boolean" },
+        "order": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fullName", "position", "employmentStatus", "isPublic", "order", "createdAt", "updatedAt"]
+    },
+    "PpdbRegistration": {
+      "title": "PpdbRegistration",
+      "description": "Formulir pendaftaran PPDB online (PII terlindungi, hanya dibaca admin).",
+      "type": "object",
+      "properties": {
+        "registrationNumber": { "type": "string", "minLength": 6, "maxLength": 40, "pattern": "^[A-Z0-9\\-]+$" },
+        "academicYear": { "type": "string", "minLength": 4, "maxLength": 30 },
+        "studentName": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "nik": { "type": "string", "minLength": 8, "maxLength": 24 },
+        "gender": { "type": "string", "enum": ["L", "P"] },
+        "birthPlace": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "birthDate": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "previousSchool": { "type": "string", "maxLength": 140 },
+        "parentName": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "parentPhone": { "type": "string", "minLength": 6, "maxLength": 30 },
+        "parentEmail": { "type": "string", "maxLength": 160 },
+        "address": { "type": "string", "minLength": 5, "maxLength": 500 },
+        "documents": { "type": "array", "description": "Maksimal 6 dokumen persyaratan" },
+        "status": { "type": "string", "enum": ["pending", "verified", "accepted", "rejected"] },
+        "rejectionReason": { "type": "string", "maxLength": 500 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["registrationNumber", "academicYear", "studentName", "nik", "gender", "birthPlace", "birthDate", "parentName", "parentPhone", "address", "documents", "status", "rejectionReason", "createdAt", "updatedAt"]
+    },
+    "PpdbStatusLookup": {
+      "title": "PpdbStatusLookup",
+      "description": "Status publik non-PII untuk pengecekan hasil seleksi PPDB berdasarkan nomor pendaftaran.",
+      "type": "object",
+      "properties": {
+        "registrationNumber": { "type": "string", "minLength": 6, "maxLength": 40, "pattern": "^[A-Z0-9\\-]+$" },
+        "maskedName": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "academicYear": { "type": "string", "minLength": 4, "maxLength": 30 },
+        "status": { "type": "string", "enum": ["pending", "verified", "accepted", "rejected"] },
+        "rejectionReason": { "type": "string", "maxLength": 500 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["registrationNumber", "maskedName", "academicYear", "status", "rejectionReason", "updatedAt"]
+    },
+    "WebsiteSettings": {
+      "title": "WebsiteSettings",
+      "description": "Pengaturan identitas, kontak, media sosial, navigasi, footer, dan PPDB website.",
+      "type": "object",
+      "properties": {
+        "siteName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "foundationName": { "type": "string", "maxLength": 80 },
+        "fullName": { "type": "string", "maxLength": 160 },
+        "slogan": { "type": "string", "maxLength": 200 },
+        "address": { "type": "string", "maxLength": 300 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 160 },
+        "logoUrl": { "type": "string", "maxLength": 500 },
+        "faviconUrl": { "type": "string", "maxLength": 500 },
+        "bannerUrl": { "type": "string", "maxLength": 500 },
+        "heroSlides": { "type": "array", "description": "Maksimal 5 slide banner utama" },
+        "socialMedia": { "type": "object" },
+        "footerTagline": { "type": "string", "maxLength": 200 },
+        "copyrightText": { "type": "string", "maxLength": 160 },
+        "academicYear": { "type": "string", "maxLength": 30 },
+        "ppdbOpen": { "type": "boolean" },
+        "ppdbQuota": { "type": "number" },
+        "ppdbSchedule": { "type": "string", "maxLength": 300 },
+        "ppdbRequirements": { "type": "array", "description": "Maksimal 15 syarat PPDB" },
+        "ppdbFlow": { "type": "array", "description": "Maksimal 10 alur PPDB" },
+        "statsSummary": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["siteName", "foundationName", "fullName", "slogan", "address", "academicYear", "ppdbOpen", "ppdbQuota", "updatedAt"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Catatan aktivitas perubahan data administrator.",
+      "type": "object",
+      "properties": {
+        "action": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "module": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "description": { "type": "string", "minLength": 2, "maxLength": 300 },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["action", "module", "description", "actorUid", "actorName", "createdAt"]
+    },
+    "SystemSentinel": {
+      "title": "SystemSentinel",
+      "description": "Penanda inisialisasi awal sistem.",
+      "type": "object",
+      "properties": {
+        "initialized": { "type": "boolean" },
+        "initializedBy": { "type": "string", "maxLength": 128 },
+        "initializedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["initialized", "initializedBy", "initializedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Profil pengguna admin & operator (PII terproteksi)."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminMember" },
+      "description": "Daftar otorisasi administrator terverifikasi."
+    },
+    "/school_profile/{docId}": {
+      "schema": { "$ref": "#/entities/SchoolProfile" },
+      "description": "Profil resmi madrasah."
+    },
+    "/news/{newsId}": {
+      "schema": { "$ref": "#/entities/News" },
+      "description": "Berita resmi madrasah."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Pengumuman resmi madrasah."
+    },
+    "/events/{eventId}": {
+      "schema": { "$ref": "#/entities/Event" },
+      "description": "Agenda kegiatan madrasah."
+    },
+    "/gallery_albums/{albumId}": {
+      "schema": { "$ref": "#/entities/GalleryAlbum" },
+      "description": "Album galeri foto dan video."
+    },
+    "/gallery/{itemId}": {
+      "schema": { "$ref": "#/entities/GalleryItem" },
+      "description": "Item foto dan video dokumentasi."
+    },
+    "/documents/{docId}": {
+      "schema": { "$ref": "#/entities/DocumentItem" },
+      "description": "Dokumen publik dan internal madrasah."
+    },
+    "/students/{studentId}": {
+      "schema": { "$ref": "#/entities/Student" },
+      "description": "Data induk peserta didik (hanya admin)."
+    },
+    "/teachers/{teacherId}": {
+      "schema": { "$ref": "#/entities/Teacher" },
+      "description": "Data guru dan tenaga kependidikan."
+    },
+    "/ppdb_registrations/{regId}": {
+      "schema": { "$ref": "#/entities/PpdbRegistration" },
+      "description": "Pendaftaran peserta didik baru (PII, publik create, admin read/update/delete)."
+    },
+    "/ppdb_status/{registrationNumber}": {
+      "schema": { "$ref": "#/entities/PpdbStatusLookup" },
+      "description": "Status pendaftaran PPDB non-PII untuk cek status oleh pendaftar."
+    },
+    "/website_settings/{docId}": {
+      "schema": { "$ref": "#/entities/WebsiteSettings" },
+      "description": "Konfigurasi website dan PPDB."
+    },
+    "/activity_logs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Riwayat aktivitas admin."
+    },
+    "/system/{docId}": {
+      "schema": { "$ref": "#/entities/SystemSentinel" },
+      "description": "Status inisialisasi sistem."
+    }
+  }
+}
