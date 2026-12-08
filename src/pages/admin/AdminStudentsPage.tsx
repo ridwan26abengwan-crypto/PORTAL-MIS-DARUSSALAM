@@ -3,6 +3,7 @@ import * as XLSX from 'xlsx';
 import {
   ArrowUpDown,
   Download,
+  FileDown,
   FileSpreadsheet,
   Pencil,
   Plus,
@@ -18,6 +19,7 @@ import { usePortalData } from '../../hooks/usePortalData';
 import { useToast } from '../../components/ToastContext';
 import { ConfirmModal } from '../../components/ConfirmModal';
 import { PaginationControls } from '../../components/PaginationControls';
+import { PrintPreviewModal } from '../../components/PrintPreviewModal';
 import { ImageWithFallback } from '../../components/ImageWithFallback';
 import { TableSkeleton } from '../../components/SkeletonLoader';
 import {
@@ -28,7 +30,11 @@ import {
   saveWebsiteSettings,
   uploadMediaFile,
 } from '../../services/firestoreService';
-import { downloadStudentImportTemplate, exportStudentsToExcel } from '../../services/exportService';
+import {
+  downloadStudentImportTemplate,
+  exportStudentsToExcel,
+  exportStudentsToPdf,
+} from '../../services/exportService';
 import { paginateItems, parseImportedStudentRow, validateUploadFile } from '../../utils/portalLogic';
 import type { StudentGrade, StudentItem } from '../../types/models';
 
@@ -47,7 +53,7 @@ interface ImportPreviewRow {
 }
 
 export function AdminStudentsPage() {
-  const { settings, refreshPortalData } = usePortalData();
+  const { settings, profile, refreshPortalData } = usePortalData();
   const { showToast } = useToast();
 
   const [students, setStudents] = useState<StudentItem[]>([]);
@@ -64,6 +70,7 @@ export function AdminStudentsPage() {
   const [saving, setSaving] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<StudentItem | null>(null);
+  const [printOpen, setPrintOpen] = useState(false);
 
   // Import Excel Modal State
   const [importOpen, setImportOpen] = useState(false);
@@ -317,7 +324,7 @@ export function AdminStudentsPage() {
           <button
             type="button"
             onClick={() => downloadStudentImportTemplate()}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold whitespace-nowrap shrink-0 transition-colors"
           >
             <Download className="w-4 h-4" />
             Template Excel
@@ -328,7 +335,7 @@ export function AdminStudentsPage() {
               setImportPreview([]);
               setImportOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold whitespace-nowrap shrink-0 transition-colors"
           >
             <Upload className="w-4 h-4" />
             Impor Excel
@@ -336,15 +343,32 @@ export function AdminStudentsPage() {
           <button
             type="button"
             onClick={() => exportStudentsToExcel(filteredAndSorted)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold whitespace-nowrap shrink-0 transition-colors"
           >
             <FileSpreadsheet className="w-4 h-4" />
             Export Excel
           </button>
           <button
             type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold"
+            onClick={() =>
+              exportStudentsToPdf(filteredAndSorted, settings.academicYear, {
+                siteName: settings.siteName,
+                foundationName: settings.foundationName,
+                address: settings.address,
+                phone: settings.phone,
+                email: settings.email,
+                principalName: profile.principalName,
+              })
+            }
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold whitespace-nowrap shrink-0 transition-colors"
+          >
+            <FileDown className="w-4 h-4" />
+            Export PDF
+          </button>
+          <button
+            type="button"
+            onClick={() => setPrintOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold whitespace-nowrap shrink-0 transition-colors"
           >
             <Printer className="w-4 h-4" />
             Cetak
@@ -352,7 +376,7 @@ export function AdminStudentsPage() {
           <button
             type="button"
             onClick={openCreate}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0A3D8F] hover:bg-[#083072] text-white text-xs font-bold"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0A3D8F] hover:bg-[#083072] text-white text-xs font-bold whitespace-nowrap shrink-0 transition-colors"
           >
             <Plus className="w-4 h-4" />
             Tambah Siswa
@@ -409,12 +433,6 @@ export function AdminStudentsPage() {
         </div>
       </div>
 
-      {/* Print Header */}
-      <div className="hidden print:block mb-4 text-center">
-        <h2 className="text-lg font-bold">DATA PESERTA DIDIK {settings.siteName}</h2>
-        <p className="text-xs">{settings.address} · Tahun Ajaran {settings.academicYear}</p>
-      </div>
-
       {/* Table */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         {loading ? (
@@ -426,7 +444,7 @@ export function AdminStudentsPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table className="w-full text-left border-collapse print-table">
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600">
                   <th className="px-4 py-3">
@@ -816,6 +834,96 @@ export function AdminStudentsPage() {
         onCancel={() => setDeleteTarget(null)}
         onConfirm={handleDelete}
       />
+
+      <PrintPreviewModal
+        open={printOpen}
+        onClose={() => setPrintOpen(false)}
+        documentTitle="Laporan Data Peserta Didik"
+        documentSubtitle={`Tahun Ajaran ${settings.academicYear} · Total: ${filteredAndSorted.length} Siswa (${
+          gradeFilter === 'all' ? 'Semua Kelas 1–6' : `Kelas ${gradeFilter}`
+        })`}
+        defaultLandscape
+        onDownloadPdf={() =>
+          exportStudentsToPdf(filteredAndSorted, settings.academicYear, {
+            siteName: settings.siteName,
+            foundationName: settings.foundationName,
+            address: settings.address,
+            phone: settings.phone,
+            email: settings.email,
+            principalName: profile.principalName,
+          })
+        }
+      >
+        <div className="mb-4 grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+          <div className="p-2.5 rounded-lg border border-slate-300 bg-slate-50">
+            <span className="text-slate-500">Total Tercetak</span>
+            <p className="font-extrabold text-slate-900 text-sm tabular-nums">{filteredAndSorted.length} Siswa</p>
+          </div>
+          <div className="p-2.5 rounded-lg border border-slate-300 bg-slate-50">
+            <span className="text-slate-500">Laki-laki (L)</span>
+            <p className="font-extrabold text-slate-900 text-sm tabular-nums">
+              {filteredAndSorted.filter((s) => s.gender === 'L').length} Siswa
+            </p>
+          </div>
+          <div className="p-2.5 rounded-lg border border-slate-300 bg-slate-50">
+            <span className="text-slate-500">Perempuan (P)</span>
+            <p className="font-extrabold text-slate-900 text-sm tabular-nums">
+              {filteredAndSorted.filter((s) => s.gender === 'P').length} Siswa
+            </p>
+          </div>
+          <div className="p-2.5 rounded-lg border border-slate-300 bg-slate-50">
+            <span className="text-slate-500">Status Aktif</span>
+            <p className="font-extrabold text-slate-900 text-sm tabular-nums">
+              {filteredAndSorted.filter((s) => s.status === 'active').length} Siswa
+            </p>
+          </div>
+        </div>
+
+        <table className="print-table text-left text-xs">
+          <thead>
+            <tr>
+              <th className="print-col-center print-col-nowrap w-12">No</th>
+              <th>NIS / NISN</th>
+              <th>Nama Lengkap</th>
+              <th className="print-col-center print-col-nowrap w-12">JK</th>
+              <th>Kelas / Rombel</th>
+              <th>Orang Tua / HP</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filteredAndSorted.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="print-col-center py-6 text-slate-500">
+                  Tidak ada data siswa yang sesuai filter.
+                </td>
+              </tr>
+            ) : (
+              filteredAndSorted.map((s, idx) => (
+                <tr key={s.id}>
+                  <td className="print-col-center tabular-nums">{idx + 1}</td>
+                  <td className="font-mono tabular-nums">
+                    <div>{s.nis}</div>
+                    {s.nisn && <div className="text-[10px] text-slate-500">NISN: {s.nisn}</div>}
+                  </td>
+                  <td className="font-semibold">{s.fullName}</td>
+                  <td className="print-col-center">{s.gender}</td>
+                  <td>
+                    Kelas {s.grade} ({s.className})
+                  </td>
+                  <td>
+                    <div>{s.parentName || '-'}</div>
+                    {s.parentPhone && <div className="text-[10px] text-slate-500 tabular-nums">{s.parentPhone}</div>}
+                  </td>
+                  <td className="font-semibold">
+                    {STATUS_LABELS[s.status].label}
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </PrintPreviewModal>
     </div>
   );
 }

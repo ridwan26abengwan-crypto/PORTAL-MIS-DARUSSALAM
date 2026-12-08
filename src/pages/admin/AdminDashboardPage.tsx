@@ -169,46 +169,50 @@ export function AdminDashboardPage() {
   return (
     <div className="space-y-6">
       {/* Welcome Banner matching Reference Image 2 */}
-      <div className="relative rounded-2xl overflow-hidden shadow-sm border border-slate-200 bg-gradient-to-r from-[#0A3D8F] via-[#0E59B5] to-[#0C6B37] min-h-[150px] flex items-center">
+      <div className="relative rounded-2xl overflow-hidden shadow-sm border border-slate-200 bg-gradient-to-r from-[#072E6E] via-[#0E59B5] to-[#0C6B37] min-h-[156px] flex items-center">
         <ImageWithFallback
           src={settings.bannerUrl || ASSETS.heroBanner}
+          fallbackSrc={ASSETS.heroBanner}
           alt={settings.siteName}
-          className="absolute inset-0 w-full h-full object-cover opacity-35"
+          className="absolute inset-0 w-full h-full object-cover opacity-30"
         />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#072E6E]/85 via-[#0A3D8F]/70 to-[#0C6B37]/80" />
         <div className="relative z-10 w-full px-6 py-6 flex flex-col md:flex-row items-center justify-between gap-4 text-white">
           <div className="flex items-center gap-4">
             <div className="w-16 h-16 rounded-2xl bg-white p-1 shadow shrink-0 overflow-hidden">
               <ImageWithFallback
                 src={settings.logoUrl || ASSETS.logo}
+                fallbackSrc={ASSETS.logo}
                 alt={settings.siteName}
+                eager
                 className="w-full h-full object-contain"
               />
             </div>
             <div>
-              <span className="inline-block px-3 py-0.5 rounded-full bg-[#0A3D8F] text-xs font-bold mb-1">
-                Selamat Datang di
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+              <p className="text-xs font-bold text-amber-300 tracking-wide">
+                Selamat Datang di Portal Administrator
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight mt-0.5">
                 {settings.siteName}
               </h2>
-              <p className="text-xs sm:text-sm italic text-amber-200 font-medium">
+              <p className="text-xs sm:text-sm italic text-blue-100 font-medium mt-0.5">
                 “{settings.slogan}”
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 shrink-0">
             <button
               type="button"
               onClick={() => navigate('/admin/ppdb')}
-              className="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold backdrop-blur transition-colors"
+              className="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold backdrop-blur transition-colors whitespace-nowrap shrink-0"
             >
               Pendaftar PPDB: <span className="tabular-nums">{ppdbCount}</span>
             </button>
             <button
               type="button"
               onClick={() => navigate('/admin/berita')}
-              className="px-4 py-2 rounded-xl bg-[#F5B800] hover:bg-amber-300 text-[#0A2558] text-xs font-extrabold transition-colors"
+              className="px-4 py-2 rounded-xl bg-[#F5B800] hover:bg-amber-300 text-[#0A2558] text-xs font-extrabold transition-colors whitespace-nowrap shrink-0"
             >
               Total Berita: <span className="tabular-nums">{news.length}</span>
             </button>
@@ -351,16 +355,16 @@ export function AdminDashboardPage() {
       </section>
 
       {/* Bottom Row: Berita Terbaru + Galeri Terbaru + Agenda Mendatang */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         {/* Berita Terbaru */}
-        <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
           <div className="bg-[#0B4EA2] text-white px-4 py-3 flex items-center justify-between">
             <h3 className="text-sm font-bold">Berita Terbaru</h3>
-            <button type="button" onClick={() => navigate('/admin/berita')} className="text-xs text-blue-100 hover:text-white">
+            <button type="button" onClick={() => navigate('/admin/berita')} className="text-xs text-blue-100 hover:text-white whitespace-nowrap shrink-0">
               Lihat Semua →
             </button>
           </div>
-          <div className="p-4 space-y-3">
+          <div className="p-4 space-y-3 flex-1 flex flex-col justify-center">
             {news.length === 0 ? (
               <p className="text-xs text-slate-500 text-center py-6">Belum ada berita.</p>
             ) : (
@@ -371,7 +375,7 @@ export function AdminDashboardPage() {
                   </div>
                   <div className="min-w-0 flex-1">
                     <h4 className="text-xs font-bold text-slate-900 line-clamp-2">{n.title}</h4>
-                    <p className="text-[11px] text-slate-500 mt-0.5">
+                    <p className="text-[11px] text-slate-500 mt-0.5 tabular-nums">
                       {formatIndonesianShortDateParts(n.publishedAt).full} · {n.status === 'published' ? 'Terbit' : 'Draft'}
                     </p>
                   </div>
@@ -382,14 +386,14 @@ export function AdminDashboardPage() {
         </div>
 
         {/* Galeri Terbaru */}
-        <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
           <div className="bg-[#0B4EA2] text-white px-4 py-3 flex items-center justify-between">
             <h3 className="text-sm font-bold">Galeri Terbaru</h3>
-            <button type="button" onClick={() => navigate('/admin/galeri')} className="text-xs text-blue-100 hover:text-white">
+            <button type="button" onClick={() => navigate('/admin/galeri')} className="text-xs text-blue-100 hover:text-white whitespace-nowrap shrink-0">
               Lihat Semua →
             </button>
           </div>
-          <div className="p-4">
+          <div className="p-4 flex-1 flex flex-col justify-center">
             {gallery.length === 0 ? (
               <p className="text-xs text-slate-500 text-center py-6">Belum ada foto galeri.</p>
             ) : (
@@ -405,14 +409,14 @@ export function AdminDashboardPage() {
         </div>
 
         {/* Agenda Mendatang */}
-        <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
           <div className="bg-[#0B4EA2] text-white px-4 py-3 flex items-center justify-between">
             <h3 className="text-sm font-bold">Agenda Mendatang</h3>
-            <button type="button" onClick={() => navigate('/admin/agenda')} className="text-xs text-blue-100 hover:text-white">
+            <button type="button" onClick={() => navigate('/admin/agenda')} className="text-xs text-blue-100 hover:text-white whitespace-nowrap shrink-0">
               Lihat Semua →
             </button>
           </div>
-          <div className="p-4 divide-y divide-slate-100">
+          <div className="p-4 divide-y divide-slate-100 flex-1 flex flex-col justify-center">
             {events.length === 0 ? (
               <p className="text-xs text-slate-500 text-center py-6">Belum ada agenda mendatang.</p>
             ) : (
@@ -420,7 +424,7 @@ export function AdminDashboardPage() {
                 const p = formatIndonesianShortDateParts(ev.date);
                 return (
                   <div key={ev.id} className="py-2 first:pt-0 last:pb-0 flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-lg bg-blue-50 text-[#0A3D8F] flex flex-col items-center justify-center shrink-0">
+                    <div className="w-10 h-10 rounded-lg bg-blue-50 text-[#0A3D8F] flex flex-col items-center justify-center shrink-0 tabular-nums">
                       <span className="text-xs font-extrabold leading-none">{p.day}</span>
                       <span className="text-[10px] font-bold uppercase">{p.month}</span>
                     </div>

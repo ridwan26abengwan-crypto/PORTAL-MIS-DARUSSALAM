@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   CheckCircle2,
   ClipboardCheck,
+  FileDown,
   FileUp,
   GraduationCap,
   Info,
@@ -13,19 +14,37 @@ import { usePortalData } from '../../hooks/usePortalData';
 import { useRouter } from '../../hooks/useRouter';
 import { useToast } from '../../components/ToastContext';
 import { Breadcrumb } from '../../components/Breadcrumb';
+import { PrintPreviewModal } from '../../components/PrintPreviewModal';
 import {
   lookupPpdbStatus,
   submitPpdbRegistration,
   uploadMediaFile,
 } from '../../services/firestoreService';
+import { exportPpdbReceiptToPdf } from '../../services/exportService';
 import type { PpdbDocumentAttachment, PpdbStatusLookup } from '../../types/models';
-import { validateUploadFile } from '../../utils/portalLogic';
+import { formatIndonesianFullDayDate, validateUploadFile } from '../../utils/portalLogic';
 
 type PpdbTab = 'info' | 'daftar' | 'status';
 
+interface SubmittedReceiptState {
+  registrationNumber: string;
+  academicYear: string;
+  studentName: string;
+  nik: string;
+  gender: 'L' | 'P';
+  birthPlace: string;
+  birthDate: string;
+  previousSchool: string;
+  parentName: string;
+  parentPhone: string;
+  address: string;
+  statusLabel: string;
+  printedAtLabel: string;
+}
+
 export function PpdbPage() {
   const { search } = useRouter();
-  const { settings } = usePortalData();
+  const { settings, profile } = usePortalData();
   const { showToast } = useToast();
 
   const initialTab = (new URLSearchParams(search).get('tab') as PpdbTab) || 'info';
@@ -51,6 +70,8 @@ export function PpdbPage() {
   const [uploadingDoc, setUploadingDoc] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submittedRegNumber, setSubmittedRegNumber] = useState<string | null>(null);
+  const [submittedReceipt, setSubmittedReceipt] = useState<SubmittedReceiptState | null>(null);
+  const [printPreviewMode, setPrintPreviewMode] = useState<'receipt' | 'status' | null>(null);
 
   // Status check states
   const [checkCode, setCheckCode] = useState('');
@@ -112,6 +133,21 @@ export function PpdbPage() {
         documents: attachments,
       });
       setSubmittedRegNumber(regNum);
+      setSubmittedReceipt({
+        registrationNumber: regNum,
+        academicYear: settings.academicYear,
+        studentName: studentName.trim(),
+        nik: nik.trim(),
+        gender,
+        birthPlace: birthPlace.trim(),
+        birthDate,
+        previousSchool: previousSchool.trim(),
+        parentName: parentName.trim(),
+        parentPhone: parentPhone.trim(),
+        address: address.trim(),
+        statusLabel: 'Menunggu Verifikasi Berkas',
+        printedAtLabel: formatIndonesianFullDayDate(),
+      });
       setCheckCode(regNum);
       showToast(`Pendaftaran berhasil! Nomor Pendaftaran Anda: ${regNum}`, 'success');
     } catch (err) {
@@ -145,11 +181,20 @@ export function PpdbPage() {
     rejected: { label: 'Belum Dapat Diterima', style: 'text-red-700 bg-red-50 border-red-200' },
   };
 
+  const institutionPdfMeta = {
+    siteName: settings.siteName,
+    foundationName: settings.foundationName,
+    address: settings.address,
+    phone: settings.phone,
+    email: settings.email,
+    principalName: profile.principalName,
+  };
+
   return (
     <div className="max-w-[1320px] mx-auto px-4 sm:px-6 py-8 space-y-6">
       <Breadcrumb items={[{ label: `PPDB ${settings.academicYear}` }]} />
 
-      <div className="bg-gradient-to-r from-[#0A3D8F] to-[#0C6B37] rounded-2xl p-6 sm:p-8 text-white shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="bg-gradient-to-r from-[#0A3D8F] to-[#0C6B37] rounded-2xl p-6 sm:p-8 text-white shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4 no-print">
         <div>
           <p className="text-xs font-bold text-amber-300">
             Tahun Ajaran {settings.academicYear} · Kuota {settings.ppdbQuota} Peserta Didik
@@ -248,22 +293,52 @@ export function PpdbPage() {
                   {submittedRegNumber}
                 </p>
               </div>
+              {submittedReceipt && (
+                <div className="text-left p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div>
+                    <span className="text-slate-500">Nama Calon Siswa:</span>{' '}
+                    <strong className="text-slate-900">{submittedReceipt.studentName}</strong>
+                  </div>
+                  <div>
+                    <span className="text-slate-500">Orang Tua / Wali:</span>{' '}
+                    <strong className="text-slate-900">{submittedReceipt.parentName}</strong>
+                  </div>
+                  <div>
+                    <span className="text-slate-500">Tahun Ajaran:</span>{' '}
+                    <strong className="text-slate-900">{submittedReceipt.academicYear}</strong>
+                  </div>
+                  <div>
+                    <span className="text-slate-500">Status:</span>{' '}
+                    <strong className="text-amber-700">{submittedReceipt.statusLabel}</strong>
+                  </div>
+                </div>
+              )}
               <div className="flex flex-wrap items-center justify-center gap-3 pt-2 no-print">
                 <button
                   type="button"
-                  onClick={() => window.print()}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-slate-50"
+                  onClick={() => setPrintPreviewMode('receipt')}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-700 text-sm font-semibold hover:bg-slate-50 whitespace-nowrap"
                 >
-                  <Printer className="w-4 h-4" />
+                  <Printer className="w-4 h-4 text-[#0A3D8F]" />
                   Cetak Bukti
                 </button>
+                {submittedReceipt && (
+                  <button
+                    type="button"
+                    onClick={() => exportPpdbReceiptToPdf(submittedReceipt, institutionPdfMeta)}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold whitespace-nowrap"
+                  >
+                    <FileDown className="w-4 h-4" />
+                    Unduh PDF
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => {
                     setSubmittedRegNumber(null);
                     setTab('status');
                   }}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0A3D8F] text-white text-sm font-bold hover:bg-[#083072]"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0A3D8F] text-white text-sm font-bold hover:bg-[#083072] whitespace-nowrap"
                 >
                   Cek Status Pendaftaran
                 </button>
@@ -512,6 +587,36 @@ export function PpdbPage() {
               {statusResult.rejectionReason && (
                 <p className="text-xs text-red-700">Catatan Panitia: {statusResult.rejectionReason}</p>
               )}
+              <div className="pt-2 flex flex-wrap items-center gap-2.5 no-print">
+                <button
+                  type="button"
+                  onClick={() => setPrintPreviewMode('status')}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 text-xs font-bold whitespace-nowrap"
+                >
+                  <Printer className="w-4 h-4 text-[#0A3D8F]" />
+                  Cetak Bukti Status
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    exportPpdbReceiptToPdf(
+                      {
+                        registrationNumber: statusResult.registrationNumber,
+                        academicYear: statusResult.academicYear,
+                        studentName: statusResult.maskedName,
+                        statusLabel: statusBadgeText[statusResult.status].label,
+                        rejectionReason: statusResult.rejectionReason,
+                        printedAtLabel: formatIndonesianFullDayDate(),
+                      },
+                      institutionPdfMeta,
+                    )
+                  }
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold whitespace-nowrap"
+                >
+                  <FileDown className="w-4 h-4" />
+                  Unduh PDF
+                </button>
+              </div>
             </div>
           )}
 
@@ -521,6 +626,130 @@ export function PpdbPage() {
             </div>
           )}
         </div>
+      )}
+
+      {/* Official Print Preview Modal for PPDB Receipt */}
+      {printPreviewMode === 'receipt' && submittedReceipt && (
+        <PrintPreviewModal
+          open
+          onClose={() => setPrintPreviewMode(null)}
+          documentTitle="Bukti Pendaftaran Peserta Didik Baru (PPDB)"
+          documentSubtitle={`Tahun Ajaran ${submittedReceipt.academicYear}`}
+          signatureRole="Panitia PPDB / Kepala Madrasah"
+          onDownloadPdf={() => exportPpdbReceiptToPdf(submittedReceipt, institutionPdfMeta)}
+        >
+          <div className="mb-5 p-4 rounded-xl border border-blue-300 bg-blue-50/70 text-center">
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-600">Nomor Pendaftaran Resmi</p>
+            <p className="text-2xl font-extrabold font-mono text-[#0A3D8F] tracking-widest mt-1">
+              {submittedReceipt.registrationNumber}
+            </p>
+          </div>
+          <table className="w-full border-collapse border border-slate-300 text-xs sm:text-sm">
+            <tbody>
+              <tr>
+                <td className="border border-slate-300 bg-slate-50 px-3 py-2 font-bold w-48">Nama Calon Siswa</td>
+                <td className="border border-slate-300 px-3 py-2 font-semibold">{submittedReceipt.studentName}</td>
+              </tr>
+              <tr>
+                <td className="border border-slate-300 bg-slate-50 px-3 py-2 font-bold">NIK Calon Siswa</td>
+                <td className="border border-slate-300 px-3 py-2 font-mono tabular-nums">{submittedReceipt.nik}</td>
+              </tr>
+              <tr>
+                <td className="border border-slate-300 bg-slate-50 px-3 py-2 font-bold">Jenis Kelamin</td>
+                <td className="border border-slate-300 px-3 py-2">
+                  {submittedReceipt.gender === 'L' ? 'Laki-laki' : 'Perempuan'}
+                </td>
+              </tr>
+              <tr>
+                <td className="border border-slate-300 bg-slate-50 px-3 py-2 font-bold">Tempat, Tanggal Lahir</td>
+                <td className="border border-slate-300 px-3 py-2">
+                  {submittedReceipt.birthPlace}, {submittedReceipt.birthDate}
+                </td>
+              </tr>
+              {submittedReceipt.previousSchool && (
+                <tr>
+                  <td className="border border-slate-300 bg-slate-50 px-3 py-2 font-bold">Asal TK / RA / PAUD</td>
+                  <td className="border border-slate-300 px-3 py-2">{submittedReceipt.previousSchool}</td>
+                </tr>
+              )}
+              <tr>
+                <td className="border border-slate-300 bg-slate-50 px-3 py-2 font-bold">Nama Orang Tua / Wali</td>
+                <td className="border border-slate-300 px-3 py-2">{submittedReceipt.parentName}</td>
+              </tr>
+              <tr>
+                <td className="border border-slate-300 bg-slate-50 px-3 py-2 font-bold">Nomor HP / WhatsApp</td>
+                <td className="border border-slate-300 px-3 py-2 tabular-nums">{submittedReceipt.parentPhone}</td>
+              </tr>
+              <tr>
+                <td className="border border-slate-300 bg-slate-50 px-3 py-2 font-bold">Alamat Lengkap</td>
+                <td className="border border-slate-300 px-3 py-2">{submittedReceipt.address}</td>
+              </tr>
+              <tr>
+                <td className="border border-slate-300 bg-slate-50 px-3 py-2 font-bold">Status Pendaftaran</td>
+                <td className="border border-slate-300 px-3 py-2 font-bold">{submittedReceipt.statusLabel}</td>
+              </tr>
+            </tbody>
+          </table>
+          <p className="text-xs text-slate-600 mt-4 leading-relaxed">
+            Simpan bukti pendaftaran ini dan bawa saat melakukan verifikasi berkas fisik di sekretariat PPDB{' '}
+            {settings.siteName}.
+          </p>
+        </PrintPreviewModal>
+      )}
+
+      {/* Official Print Preview Modal for Status Check */}
+      {printPreviewMode === 'status' && statusResult && (
+        <PrintPreviewModal
+          open
+          onClose={() => setPrintPreviewMode(null)}
+          documentTitle="Surat Keterangan Status Seleksi PPDB"
+          documentSubtitle={`Tahun Ajaran ${statusResult.academicYear}`}
+          signatureRole="Panitia PPDB / Kepala Madrasah"
+          onDownloadPdf={() =>
+            exportPpdbReceiptToPdf(
+              {
+                registrationNumber: statusResult.registrationNumber,
+                academicYear: statusResult.academicYear,
+                studentName: statusResult.maskedName,
+                statusLabel: statusBadgeText[statusResult.status].label,
+                rejectionReason: statusResult.rejectionReason,
+                printedAtLabel: formatIndonesianFullDayDate(),
+              },
+              institutionPdfMeta,
+            )
+          }
+        >
+          <div className="mb-5 p-4 rounded-xl border border-blue-300 bg-blue-50/70 text-center">
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-600">Nomor Pendaftaran Resmi</p>
+            <p className="text-2xl font-extrabold font-mono text-[#0A3D8F] tracking-widest mt-1">
+              {statusResult.registrationNumber}
+            </p>
+          </div>
+          <table className="w-full border-collapse border border-slate-300 text-xs sm:text-sm">
+            <tbody>
+              <tr>
+                <td className="border border-slate-300 bg-slate-50 px-3 py-2 font-bold w-48">Inisial Calon Siswa</td>
+                <td className="border border-slate-300 px-3 py-2 font-semibold">{statusResult.maskedName}</td>
+              </tr>
+              <tr>
+                <td className="border border-slate-300 bg-slate-50 px-3 py-2 font-bold">Tahun Ajaran</td>
+                <td className="border border-slate-300 px-3 py-2">{statusResult.academicYear}</td>
+              </tr>
+              <tr>
+                <td className="border border-slate-300 bg-slate-50 px-3 py-2 font-bold">Status Pendaftaran</td>
+                <td className="border border-slate-300 px-3 py-2 font-bold">
+                  {statusBadgeText[statusResult.status].label}
+                </td>
+              </tr>
+              {statusResult.rejectionReason && (
+                <tr>
+                  <td className="border border-slate-300 bg-slate-50 px-3 py-2 font-bold">Catatan Panitia</td>
+                  <td className="border border-slate-300 px-3 py-2">{statusResult.rejectionReason}</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </PrintPreviewModal>
       )}
     </div>
   );

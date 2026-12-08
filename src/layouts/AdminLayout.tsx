@@ -50,7 +50,7 @@ export function AdminLayout({
 }) {
   const { path, navigate } = useRouter();
   const { user, userProfile, logout } = useAuth();
-  const { settings } = usePortalData();
+  const { settings, profile } = usePortalData();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [expandedGroup, setExpandedGroup] = useState<string | null>(null);
@@ -124,7 +124,9 @@ export function AdminLayout({
           <div className="w-10 h-10 rounded-xl bg-white p-0.5 shrink-0 overflow-hidden shadow">
             <ImageWithFallback
               src={settings.logoUrl || ASSETS.logo}
+              fallbackSrc={ASSETS.logo}
               alt={settings.siteName}
+              eager
               className="w-full h-full object-contain"
             />
           </div>
@@ -287,6 +289,16 @@ export function AdminLayout({
 
       {/* Right Main Column */}
       <div className="flex-1 flex flex-col min-w-0">
+        {(notifOpen || profileMenuOpen) && (
+          <div
+            aria-hidden="true"
+            onClick={() => {
+              setNotifOpen(false);
+              setProfileMenuOpen(false);
+            }}
+            className="fixed inset-0 z-20"
+          />
+        )}
         {/* White Top Header */}
         <header className="sticky top-0 z-30 bg-white border-b border-slate-200 px-4 sm:px-6 py-3 flex items-center justify-between gap-4 no-print">
           <div className="flex items-center gap-3 min-w-0">
@@ -313,7 +325,7 @@ export function AdminLayout({
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            <div className="hidden md:flex items-center gap-2 text-xs font-medium text-slate-600 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200">
+            <div className="hidden md:flex items-center gap-2 text-xs font-medium text-slate-600 bg-slate-50 px-3 py-2 rounded-lg border border-slate-200 whitespace-nowrap tabular-nums">
               <Calendar className="w-4 h-4 text-[#0A3D8F]" />
               <span>{formatIndonesianFullDayDate()}</span>
             </div>
@@ -472,8 +484,76 @@ export function AdminLayout({
         </header>
 
         {/* Main Body */}
-        <main className="flex-1 p-4 sm:p-6 max-w-[1440px] w-full mx-auto animate-fade-in">
+        <main className="flex-1 p-4 sm:p-6 max-w-[1440px] w-full mx-auto animate-fade-in admin-print-main">
+          {/* Official Kop Surat Header for Direct Browser Printing */}
+          <header className="print-only mb-4">
+            <div className="print-official-header flex items-center gap-4">
+              <div className="w-16 h-16 shrink-0 flex items-center justify-center">
+                <ImageWithFallback
+                  src={settings.logoUrl || ASSETS.logo}
+                  fallbackSrc={ASSETS.logo}
+                  alt={`Logo ${settings.siteName}`}
+                  eager
+                  className="w-full h-full object-contain"
+                />
+              </div>
+              <div className="flex-1 text-center leading-tight">
+                <p className="text-[11px] font-bold tracking-wider uppercase text-[#0C6B37]">
+                  {settings.foundationName || 'YPI-DTQ'}
+                </p>
+                <h1 className="text-xl font-extrabold tracking-tight uppercase text-[#0A3D8F] mt-0.5">
+                  {settings.siteName || 'MIS DARUSSALAM WANASARI'}
+                </h1>
+                <p className="text-xs font-semibold text-slate-800">{settings.fullName}</p>
+                <p className="text-[11px] text-slate-600 mt-1">{settings.address}</p>
+                {(settings.phone || settings.email) && (
+                  <p className="text-[11px] text-slate-600">
+                    {[settings.phone ? `Telp. ${settings.phone}` : '', settings.email ? `Email: ${settings.email}` : '']
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </p>
+                )}
+              </div>
+              <div className="w-16 shrink-0" aria-hidden="true" />
+            </div>
+
+            <div className="print-official-meta-bar">
+              <h2 className="text-base font-extrabold uppercase tracking-wide text-slate-900">{title}</h2>
+              <p className="text-xs text-slate-600 mt-0.5">
+                {[subtitle, `Tahun Ajaran ${settings.academicYear}`, `Dicetak: ${formatIndonesianFullDayDate()}`]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </p>
+            </div>
+          </header>
+
           {children}
+
+          {/* Official Signature & Document Provenance Footer for Direct Browser Printing */}
+          <footer className="print-only print-official-footer">
+            <div className="flex justify-between items-end gap-6 text-xs text-slate-700">
+              <div className="space-y-0.5">
+                <p className="font-semibold text-slate-800">
+                  Dokumen Resmi Dashboard Admin {settings.siteName}
+                </p>
+                <p className="text-slate-600">
+                  Dicetak oleh: {displayName} ({roleLabel})
+                </p>
+                <p className="text-slate-500 tabular-nums">{formatIndonesianFullDayDate()}</p>
+              </div>
+              <div className="print-signature-block text-left min-w-[220px]">
+                <p>Subang, {formatIndonesianFullDayDate()}</p>
+                <p className="font-semibold text-slate-800 mt-0.5">Mengetahui, Kepala Madrasah</p>
+                <div className="h-14" />
+                <p className="font-bold text-slate-900 underline underline-offset-4">
+                  {profile.principalName || 'Kepala MIS Darussalam Wanasari'}
+                </p>
+                {profile.nsm && (
+                  <p className="text-[11px] text-slate-500 mt-0.5 tabular-nums">NSM: {profile.nsm}</p>
+                )}
+              </div>
+            </div>
+          </footer>
         </main>
 
         {/* Bottom Dark Blue Admin Footer matching Reference Image 2 */}

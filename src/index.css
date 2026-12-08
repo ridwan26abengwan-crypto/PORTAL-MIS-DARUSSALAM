@@ -70,6 +70,69 @@
   text-shadow: 0 4px 16px rgba(7, 46, 110, 0.45);
 }
 
+/* Official Print Header / Footer Shared Screen + Print Helpers */
+.print-only {
+  display: none;
+}
+
+.print-official-header {
+  border-bottom: 3px solid #0f172a;
+  padding-bottom: 12px;
+  position: relative;
+}
+
+.print-official-header::after {
+  content: '';
+  display: block;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -6px;
+  border-bottom: 1px solid #0f172a;
+}
+
+.print-official-meta-bar {
+  margin-top: 14px;
+  margin-bottom: 18px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: center;
+}
+
+.print-official-footer {
+  margin-top: 24px;
+  padding-top: 14px;
+  border-top: 1px solid #cbd5e1;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.print-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.print-table th,
+.print-table td {
+  border: 1px solid #cbd5e1;
+  padding: 6px 8px;
+  vertical-align: top;
+}
+
+.print-table thead th {
+  background-color: #eef2f7;
+  color: #0a3d8f;
+  font-weight: 700;
+  border-bottom: 2px solid #0a3d8f;
+  white-space: nowrap;
+  word-break: normal;
+}
+
+.print-table tbody tr:nth-child(even) {
+  background-color: #f8fafc;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -82,12 +145,242 @@
   }
 }
 
+@page {
+  size: A4 portrait;
+  margin: 14mm 12mm 17mm 12mm;
+
+  @bottom-left {
+    content: "MIS Darussalam Wanasari (YPI-DTQ) — Dokumen Resmi Madrasah";
+    font-family: 'DM Sans', system-ui, sans-serif;
+    font-size: 8pt;
+    color: #64748b;
+    border-top: 0.5pt solid #cbd5e1;
+    padding-top: 4pt;
+    width: 100%;
+  }
+
+  @bottom-right {
+    content: "Halaman " counter(page) " dari " counter(pages);
+    font-family: 'DM Sans', system-ui, sans-serif;
+    font-size: 8pt;
+    font-weight: 600;
+    color: #334155;
+    border-top: 0.5pt solid #cbd5e1;
+    padding-top: 4pt;
+  }
+}
+
+@page :first {
+  margin-top: 10mm;
+}
+
+@page landscape-sheet {
+  size: A4 landscape;
+  margin: 12mm 12mm 16mm 12mm;
+
+  @bottom-left {
+    content: "MIS Darussalam Wanasari (YPI-DTQ) — Dokumen Resmi Madrasah";
+    font-family: 'DM Sans', system-ui, sans-serif;
+    font-size: 8pt;
+    color: #64748b;
+    border-top: 0.5pt solid #cbd5e1;
+    padding-top: 4pt;
+  }
+
+  @bottom-right {
+    content: "Halaman " counter(page) " dari " counter(pages);
+    font-family: 'DM Sans', system-ui, sans-serif;
+    font-size: 8pt;
+    font-weight: 600;
+    color: #334155;
+    border-top: 0.5pt solid #cbd5e1;
+    padding-top: 4pt;
+  }
+}
+
 @media print {
-  .no-print {
+  .no-print,
+  .print-hidden {
     display: none !important;
   }
+
+  .print-only {
+    display: block !important;
+  }
+
+  html,
   body {
     background: #ffffff !important;
-    color: #000000 !important;
+    color: #0f172a !important;
+    font-size: 10pt;
+    line-height: 1.4;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* When printing via PrintPreviewModal, isolate the official A4 sheet cleanly */
+  body.printing-modal-only #root {
+    display: none !important;
+  }
+
+  body.printing-modal-only .print-modal-chrome {
+    display: none !important;
+  }
+
+  body.printing-modal-only .print-modal-backdrop {
+    position: static !important;
+    inset: auto !important;
+    background: transparent !important;
+    backdrop-filter: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    display: block !important;
+    height: auto !important;
+  }
+
+  body.printing-modal-only #official-print-sheet {
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  .print-sheet-landscape {
+    page: landscape-sheet;
+  }
+
+  /* Remove interactive container chrome on direct Admin / Portal printing */
+  .admin-print-main {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+    width: 100% !important;
+  }
+
+  main,
+  article,
+  section,
+  .overflow-x-auto,
+  .admin-print-main > div,
+  .admin-print-main .rounded-2xl {
+    overflow: visible !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+  }
+
+  .admin-print-main .bg-white.rounded-2xl.border {
+    border-color: transparent !important;
+  }
+
+  /* Headings, prose & pagination integrity */
+  h1,
+  h2,
+  h3,
+  h4,
+  .print-heading,
+  .print-keep-with-next {
+    break-after: avoid !important;
+    page-break-after: avoid !important;
+  }
+
+  p,
+  li,
+  blockquote {
+    orphans: 3;
+    widows: 3;
+  }
+
+  .print-page-break {
+    break-before: page !important;
+    page-break-before: always !important;
+  }
+
+  img,
+  figure,
+  .print-avoid-break,
+  .print-official-header,
+  .print-official-footer,
+  .print-signature-block {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  /* Standardized Clean Print Table Styling */
+  table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    border-spacing: 0 !important;
+    font-size: 9pt !important;
+    line-height: 1.35 !important;
+    font-variant-numeric: tabular-nums !important;
+    margin-top: 4pt;
+    margin-bottom: 8pt;
+  }
+
+  thead {
+    display: table-header-group !important;
+  }
+
+  tfoot {
+    display: table-footer-group !important;
+  }
+
+  tbody tr {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    background-color: #ffffff !important;
+  }
+
+  tbody tr:nth-child(even) {
+    background-color: #f8fafc !important;
+  }
+
+  th,
+  td {
+    border: 0.75pt solid #cbd5e1 !important;
+    padding: 5pt 7pt !important;
+    vertical-align: top !important;
+    color: #0f172a !important;
+  }
+
+  td {
+    word-break: break-word;
+  }
+
+  thead th {
+    background-color: #eef2f7 !important;
+    color: #0a3d8f !important;
+    font-weight: 700 !important;
+    font-size: 8pt !important;
+    letter-spacing: 0.02em;
+    border-bottom: 1.5pt solid #0a3d8f !important;
+    white-space: nowrap;
+    word-break: normal;
+  }
+
+  /* Strip interactive badges & button rings inside printed cells for clean ink legibility */
+  td span[class*='rounded'],
+  td button[class*='rounded'] {
+    border-radius: 3pt !important;
+    padding: 1pt 4pt !important;
+    font-size: 8pt !important;
+  }
+
+  .print-col-center {
+    text-align: center !important;
+  }
+
+  .print-col-right {
+    text-align: right !important;
+  }
+
+  .print-col-nowrap {
+    white-space: nowrap !important;
   }
 }

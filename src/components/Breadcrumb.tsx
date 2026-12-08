@@ -8,7 +8,7 @@ export interface BreadcrumbItem {
 
 export function Breadcrumb({ items }: { items: BreadcrumbItem[] }) {
   return (
-    <nav aria-label="Breadcrumb" className="flex items-center flex-wrap gap-1.5 text-xs sm:text-sm text-slate-500">
+    <nav aria-label="Breadcrumb" className="flex items-center flex-wrap gap-1.5 text-xs sm:text-sm text-slate-500 no-print">
       <Link to="/" className="inline-flex items-center gap-1 hover:text-[#0A3D8F] transition-colors">
         <Home className="w-3.5 h-3.5" />
         <span>Beranda</span>

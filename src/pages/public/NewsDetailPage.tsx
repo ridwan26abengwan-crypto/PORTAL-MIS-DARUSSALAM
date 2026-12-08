@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Calendar, Share2, User } from 'lucide-react';
+import { ArrowLeft, Calendar, Printer, Share2, User } from 'lucide-react';
 import { Link } from '../../hooks/useRouter';
 import { getNewsById, listNews } from '../../services/firestoreService';
 import type { NewsItem } from '../../types/models';
 import { Breadcrumb } from '../../components/Breadcrumb';
 import { ImageWithFallback } from '../../components/ImageWithFallback';
+import { PrintPreviewModal } from '../../components/PrintPreviewModal';
+import { ASSETS } from '../../data/defaults';
 import { formatIndonesianShortDateParts } from '../../utils/portalLogic';
 import { useToast } from '../../components/ToastContext';
 
@@ -13,6 +15,7 @@ export function NewsDetailPage({ newsId }: { newsId: string }) {
   const [article, setArticle] = useState<NewsItem | null>(null);
   const [related, setRelated] = useState<NewsItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [printOpen, setPrintOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -65,6 +68,8 @@ export function NewsDetailPage({ newsId }: { newsId: string }) {
     );
   }
 
+  const formattedDate = formatIndonesianShortDateParts(article.publishedAt).full;
+
   return (
     <div className="max-w-[1320px] mx-auto px-4 sm:px-6 py-8 space-y-6">
       <Breadcrumb items={[{ label: 'Berita', to: '/berita' }, { label: article.title }]} />
@@ -84,9 +89,9 @@ export function NewsDetailPage({ newsId }: { newsId: string }) {
               <div className="flex flex-wrap items-center gap-3">
                 <span className="font-bold text-[#0C6B37]">{article.category}</span>
                 <span>·</span>
-                <span className="inline-flex items-center gap-1">
+                <span className="inline-flex items-center gap-1 tabular-nums">
                   <Calendar className="w-3.5 h-3.5 text-[#0A3D8F]" />
-                  {formatIndonesianShortDateParts(article.publishedAt).full}
+                  {formattedDate}
                 </span>
                 <span>·</span>
                 <span className="inline-flex items-center gap-1">
@@ -94,14 +99,24 @@ export function NewsDetailPage({ newsId }: { newsId: string }) {
                   {article.authorName}
                 </span>
               </div>
-              <button
-                type="button"
-                onClick={handleShare}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-[#0A3D8F] font-semibold transition-colors"
-              >
-                <Share2 className="w-3.5 h-3.5" />
-                Bagikan
-              </button>
+              <div className="flex items-center gap-2 no-print">
+                <button
+                  type="button"
+                  onClick={() => setPrintOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-[#0A3D8F] font-semibold transition-colors whitespace-nowrap shrink-0"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  Cetak
+                </button>
+                <button
+                  type="button"
+                  onClick={handleShare}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-[#0A3D8F] font-semibold transition-colors whitespace-nowrap shrink-0"
+                >
+                  <Share2 className="w-3.5 h-3.5" />
+                  Bagikan
+                </button>
+              </div>
             </div>
 
             <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0A3D8F] mt-3 leading-tight text-balance">
@@ -112,7 +127,7 @@ export function NewsDetailPage({ newsId }: { newsId: string }) {
               {article.content}
             </div>
 
-            <div className="mt-8 pt-6 border-t border-slate-200">
+            <div className="mt-8 pt-6 border-t border-slate-200 no-print">
               <Link
                 to="/berita"
                 className="inline-flex items-center gap-2 text-sm font-bold text-[#0A3D8F] hover:text-[#0C6B37]"
@@ -125,7 +140,7 @@ export function NewsDetailPage({ newsId }: { newsId: string }) {
         </article>
 
         {/* Berita Terkait */}
-        <aside className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+        <aside className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4 no-print">
           <h2 className="text-base font-extrabold text-[#0A3D8F] pb-3 border-b border-slate-100">
             Berita Terkait
           </h2>
@@ -146,7 +161,7 @@ export function NewsDetailPage({ newsId }: { newsId: string }) {
                     <h3 className="text-xs font-bold text-slate-900 group-hover:text-[#0A3D8F] line-clamp-2">
                       {item.title}
                     </h3>
-                    <p className="text-[11px] text-slate-500 mt-1">
+                    <p className="text-[11px] text-slate-500 mt-1 tabular-nums">
                       {formatIndonesianShortDateParts(item.publishedAt).full}
                     </p>
                   </div>
@@ -156,6 +171,29 @@ export function NewsDetailPage({ newsId }: { newsId: string }) {
           )}
         </aside>
       </div>
+
+      <PrintPreviewModal
+        open={printOpen}
+        onClose={() => setPrintOpen(false)}
+        documentTitle={article.title}
+        documentSubtitle={`${article.category} · ${formattedDate} · Penulis: ${article.authorName}`}
+        showSignature={false}
+      >
+        {article.imageUrl && (
+          <div className="mb-5 rounded-xl overflow-hidden border border-slate-200 max-h-72 print-avoid-break">
+            <ImageWithFallback
+              src={article.imageUrl}
+              fallbackSrc={ASSETS.newsCeremony}
+              alt={article.title}
+              eager
+              className="w-full h-64 object-cover"
+            />
+          </div>
+        )}
+        <div className="text-sm text-slate-800 leading-relaxed whitespace-pre-line">
+          {article.content}
+        </div>
+      </PrintPreviewModal>
     </div>
   );
 }

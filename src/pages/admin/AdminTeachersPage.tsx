@@ -176,7 +176,7 @@ export function AdminTeachersPage() {
 
   return (
     <div className="space-y-5">
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 no-print">
         <div>
           <h2 className="text-lg font-extrabold text-[#0A3D8F]">Data Guru & Tenaga Kependidikan (GTK)</h2>
           <p className="text-xs text-slate-500 mt-0.5">
@@ -194,7 +194,7 @@ export function AdminTeachersPage() {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-col sm:flex-row gap-3 justify-between">
+      <div className="flex flex-col sm:flex-row gap-3 justify-between no-print">
         <div className="relative flex-1 max-w-md">
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
@@ -234,7 +234,7 @@ export function AdminTeachersPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {filtered.map((item) => (
-            <div key={item.id} className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex gap-4">
+            <div key={item.id} className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex gap-4 print-avoid-break">
               <div className="w-16 h-20 rounded-xl overflow-hidden bg-slate-100 border border-slate-200 shrink-0 flex items-center justify-center text-slate-400 font-bold text-lg">
                 {item.photoUrl ? (
                   <ImageWithFallback src={item.photoUrl} alt={item.fullName} className="w-full h-full object-cover" />
@@ -257,7 +257,7 @@ export function AdminTeachersPage() {
                 <p className="text-[11px] text-slate-500 truncate mt-0.5">
                   {item.subject || item.education || '-'} {item.nip ? `· NIP ${item.nip}` : ''}
                 </p>
-                <div className="mt-3 flex items-center gap-2">
+                <div className="mt-3 flex items-center gap-2 no-print">
                   <button
                     type="button"
                     onClick={() => openEdit(item)}

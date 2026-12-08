@@ -113,9 +113,9 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen flex flex-col bg-[#F4F7FB] text-slate-900">
       {/* Top Dark Blue Utility Bar */}
-      <div className="bg-[#0A3D8F] text-white text-xs no-print">
-        <div className="max-w-[1320px] mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
+      <div className="bg-[#0A3D8F] text-white text-[11px] sm:text-xs no-print">
+        <div className="max-w-[1320px] mx-auto px-4 sm:px-6 py-1.5 sm:py-2 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
             <MapPin className="w-3.5 h-3.5 text-amber-300 shrink-0" />
             <span className="truncate">{settings.address}</span>
           </div>
@@ -166,19 +166,19 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
                   IG
                 </a>
               )}
-              <span className="text-white/30">|</span>
+              <span className="hidden sm:inline text-white/30" aria-hidden="true">|</span>
               <button
                 type="button"
                 onClick={() => setSearchOpen(true)}
                 aria-label="Buka pencarian portal"
-                className="inline-flex items-center gap-1.5 px-2 py-1 rounded hover:bg-white/10 transition-colors"
+                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded hover:bg-white/10 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-amber-300"
               >
                 <Search className="w-3.5 h-3.5" />
                 <span className="hidden lg:inline">Cari</span>
               </button>
               <Link
                 to="/admin"
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 transition-colors font-semibold"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 transition-colors font-semibold whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-amber-300"
               >
                 <Lock className="w-3 h-3 text-amber-300" />
                 <span>Admin</span>
@@ -196,7 +196,9 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
             <div className="w-10 h-10 sm:w-14 sm:h-14 rounded-xl overflow-hidden bg-white border border-slate-100 shadow-sm shrink-0">
               <ImageWithFallback
                 src={settings.logoUrl || ASSETS.logo}
+                fallbackSrc={ASSETS.logo}
                 alt={`Logo ${settings.siteName}`}
+                eager
                 className="w-full h-full object-contain p-0.5"
               />
             </div>
@@ -411,63 +413,64 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
       {/* Blue Footer matching Reference Image 1 */}
       <footer className="bg-[#0A3D8F] text-white mt-14 no-print">
         <div className="max-w-[1320px] mx-auto px-4 sm:px-6 py-8">
-          <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
-            <div className="flex items-center gap-3.5">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <div className="lg:col-span-5 flex items-center gap-3.5">
               <div className="w-14 h-14 rounded-xl bg-white p-1 shrink-0 overflow-hidden shadow">
                 <ImageWithFallback
                   src={settings.logoUrl || ASSETS.logo}
+                  fallbackSrc={ASSETS.logo}
                   alt={`Logo ${settings.siteName}`}
                   className="w-full h-full object-contain"
                 />
               </div>
-              <div>
+              <div className="min-w-0">
                 <h2 className="text-lg font-extrabold tracking-tight">{settings.siteName}</h2>
                 <p className="text-sm text-blue-100 font-medium">{settings.fullName}</p>
-                <p className="text-xs text-blue-200 mt-0.5 max-w-md">{settings.address}</p>
+                <p className="text-xs text-blue-200 mt-0.5 max-w-md leading-relaxed">{settings.address}</p>
               </div>
             </div>
 
-            <div className="lg:border-x lg:border-white/20 lg:px-8 text-left lg:text-center">
-              <p className="text-base sm:text-lg italic font-semibold text-amber-200">
+            <div className="lg:col-span-4 lg:border-x lg:border-white/20 lg:px-6 text-left lg:text-center">
+              <p className="text-base sm:text-lg italic font-semibold text-amber-200 leading-snug">
                 {settings.footerTagline || 'Pendidikan Berkualitas, Madrasah Bermartabat'}
               </p>
-              <div className="mt-2 flex flex-wrap items-center lg:justify-center gap-3 text-xs text-blue-100">
-                <Link to="/profil" className="hover:text-white underline-offset-4 hover:underline">Profil</Link>
-                <span>·</span>
-                <Link to="/berita" className="hover:text-white underline-offset-4 hover:underline">Berita</Link>
-                <span>·</span>
-                <Link to="/agenda" className="hover:text-white underline-offset-4 hover:underline">Agenda</Link>
-                <span>·</span>
-                <Link to="/dokumen" className="hover:text-white underline-offset-4 hover:underline">Dokumen</Link>
-                <span>·</span>
-                <Link to="/ppdb" className="hover:text-white underline-offset-4 hover:underline">PPDB</Link>
-                <span>·</span>
-                <Link to="/admin/login" className="hover:text-amber-300 font-semibold">Login Admin</Link>
+              <div className="mt-2.5 flex flex-wrap items-center lg:justify-center gap-x-3 gap-y-1.5 text-xs text-blue-100">
+                <Link to="/profil" className="hover:text-white underline-offset-4 hover:underline whitespace-nowrap">Profil</Link>
+                <span aria-hidden="true">·</span>
+                <Link to="/berita" className="hover:text-white underline-offset-4 hover:underline whitespace-nowrap">Berita</Link>
+                <span aria-hidden="true">·</span>
+                <Link to="/agenda" className="hover:text-white underline-offset-4 hover:underline whitespace-nowrap">Agenda</Link>
+                <span aria-hidden="true">·</span>
+                <Link to="/dokumen" className="hover:text-white underline-offset-4 hover:underline whitespace-nowrap">Dokumen</Link>
+                <span aria-hidden="true">·</span>
+                <Link to="/ppdb" className="hover:text-white underline-offset-4 hover:underline whitespace-nowrap">PPDB</Link>
+                <span aria-hidden="true">·</span>
+                <Link to="/admin/login" className="hover:text-amber-300 font-semibold whitespace-nowrap">Login Admin</Link>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-4">
-              <div className="flex items-center gap-2.5">
-                <span className="text-xs font-semibold text-blue-100">Ikuti Kami:</span>
+            <div className="lg:col-span-3 flex flex-wrap items-center lg:justify-end gap-4">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-semibold text-blue-100 whitespace-nowrap">Ikuti Kami:</span>
                 {settings.socialMedia?.youtube && (
-                  <a href={settings.socialMedia.youtube} target="_blank" rel="noreferrer" className="w-8 h-8 rounded-full bg-red-600 flex items-center justify-center text-xs font-bold hover:opacity-90">YT</a>
+                  <a href={settings.socialMedia.youtube} target="_blank" rel="noreferrer" className="w-8 h-8 rounded-full bg-red-600 flex items-center justify-center text-xs font-bold hover:opacity-90 shrink-0">YT</a>
                 )}
                 {settings.socialMedia?.facebook && (
-                  <a href={settings.socialMedia.facebook} target="_blank" rel="noreferrer" className="w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center text-xs font-bold hover:opacity-90">FB</a>
+                  <a href={settings.socialMedia.facebook} target="_blank" rel="noreferrer" className="w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center text-xs font-bold hover:opacity-90 shrink-0">FB</a>
                 )}
                 {settings.socialMedia?.instagram && (
-                  <a href={settings.socialMedia.instagram} target="_blank" rel="noreferrer" className="w-8 h-8 rounded-full bg-pink-600 flex items-center justify-center text-xs font-bold hover:opacity-90">IG</a>
+                  <a href={settings.socialMedia.instagram} target="_blank" rel="noreferrer" className="w-8 h-8 rounded-full bg-pink-600 flex items-center justify-center text-xs font-bold hover:opacity-90 shrink-0">IG</a>
                 )}
                 {!settings.socialMedia?.youtube && !settings.socialMedia?.facebook && !settings.socialMedia?.instagram && (
-                  <Link to="/profil" className="text-xs text-amber-200 hover:underline">
+                  <Link to="/profil" className="text-xs text-amber-200 hover:underline whitespace-nowrap">
                     {settings.foundationName}
                   </Link>
                 )}
               </div>
 
-              <div className="bg-white text-[#0C6B37] rounded-xl px-3.5 py-2 shadow-sm flex items-center gap-2">
-                <GraduationCap className="w-5 h-5 text-[#F5B800]" />
-                <div className="leading-none text-[11px] font-extrabold">
+              <div className="bg-white text-[#0C6B37] rounded-xl px-3.5 py-2 shadow-sm flex items-center gap-2 shrink-0">
+                <GraduationCap className="w-5 h-5 text-[#F5B800] shrink-0" />
+                <div className="leading-tight text-[11px] font-extrabold whitespace-nowrap">
                   <div>Madrasah Maju</div>
                   <div className="text-[#0A3D8F]">Bermutu Mendunia</div>
                 </div>
@@ -475,7 +478,7 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
             </div>
           </div>
         </div>
-        <div className="bg-[#072E6E] py-3 text-center text-xs text-blue-100">
+        <div className="bg-[#072E6E] py-3 px-4 text-center text-xs text-blue-100">
           {settings.copyrightText || '© 2026 MIS Darussalam Wanasari. All Rights Reserved.'}
         </div>
       </footer>

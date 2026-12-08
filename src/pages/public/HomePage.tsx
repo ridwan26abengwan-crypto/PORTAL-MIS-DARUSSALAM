@@ -155,13 +155,15 @@ export function HomePage() {
         <div className="relative h-[340px] sm:h-[410px] lg:h-[450px] w-full">
           <ImageWithFallback
             src={currentSlide.imageUrl || ASSETS.heroBanner}
+            fallbackSrc={ASSETS.heroBanner}
             alt={currentSlide.title}
+            eager
             className="w-full h-full object-cover object-center transition-all duration-700"
           />
           <div className="absolute inset-0 bg-gradient-to-b from-sky-950/45 via-[#072E6E]/35 to-[#063E26]/70" />
 
           {/* Centered Identity Overlay */}
-          <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-4 pb-10">
+          <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-4 pb-14 sm:pb-16">
             <motion.div
               key={slideIdx}
               initial={{ opacity: 0, y: 12 }}
@@ -255,10 +257,10 @@ export function HomePage() {
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.25, delay: i * 0.04 }}
-                className="group bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all p-4 text-center flex flex-col items-center"
+                className="group h-full bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all p-4 text-center flex flex-col items-center justify-start"
               >
                 <div
-                  className={`w-12 h-12 rounded-full ${card.iconBg} flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform mb-3`}
+                  className={`w-12 h-12 rounded-full ${card.iconBg} flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform mb-3 shrink-0`}
                 >
                   {card.icon}
                 </div>
@@ -289,7 +291,7 @@ export function HomePage() {
               </Link>
             </div>
 
-            <div className="p-5">
+            <div className="p-5 flex-1 flex flex-col">
               {loading ? (
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <NewsCardSkeleton />
@@ -297,7 +299,7 @@ export function HomePage() {
                   <NewsCardSkeleton />
                 </div>
               ) : news.length === 0 ? (
-                <div className="py-10 text-center">
+                <div className="py-10 text-center flex-1 flex flex-col items-center justify-center">
                   <Megaphone className="w-10 h-10 text-slate-300 mx-auto mb-2.5" />
                   <p className="text-sm font-semibold text-slate-700">Belum ada berita yang diterbitkan</p>
                   <p className="text-xs text-slate-500 mt-1">
@@ -320,7 +322,7 @@ export function HomePage() {
                             fallbackTitle={item.title}
                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                           />
-                          <div className="absolute bottom-2 left-2 bg-[#0B4EA2] text-white text-[11px] font-semibold px-2.5 py-1 rounded-md flex items-center gap-1.5 shadow">
+                          <div className="absolute bottom-2 left-2 bg-[#0B4EA2] text-white text-[11px] font-semibold px-2.5 py-1 rounded-md flex items-center gap-1.5 shadow tabular-nums">
                             <Calendar className="w-3 h-3 text-amber-300" />
                             <span>{d.full}</span>
                           </div>
@@ -351,7 +353,7 @@ export function HomePage() {
           </div>
 
           {/* Agenda Kegiatan */}
-          <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
             <div className="bg-[#0B4EA2] text-white px-5 py-3.5 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <Calendar className="w-5 h-5 text-amber-300" />
@@ -366,7 +368,11 @@ export function HomePage() {
               </Link>
             </div>
 
-            <div className="p-4 divide-y divide-slate-100">
+            <div
+              className={`p-4 divide-y divide-slate-100 flex-1 flex flex-col ${
+                events.length === 0 && !loading ? 'justify-center' : 'justify-start'
+              }`}
+            >
               {loading ? (
                 <div className="space-y-3 py-2">
                   {[1, 2, 3].map((k) => (
@@ -486,15 +492,15 @@ export function HomePage() {
         </section>
 
         {/* Pengumuman & Dokumen Terbaru */}
-        <section className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <section className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
             <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
               <h2 className="text-base font-bold text-[#0A3D8F]">Pengumuman Terbaru</h2>
-              <Link to="/berita?tab=pengumuman" className="text-xs font-bold text-[#0B4EA2] hover:underline">
+              <Link to="/berita?tab=pengumuman" className="text-xs font-bold text-[#0B4EA2] hover:underline whitespace-nowrap shrink-0">
                 Lihat Semua
               </Link>
             </div>
-            <div className="p-5">
+            <div className={`p-5 flex-1 flex flex-col ${announcements.length === 0 ? 'justify-center' : 'justify-start'}`}>
               {announcements.length === 0 ? (
                 <p className="text-sm text-slate-500 text-center py-6">
                   Belum ada pengumuman terbaru yang diterbitkan.
@@ -503,7 +509,7 @@ export function HomePage() {
                 <div className="space-y-3">
                   {announcements.slice(0, 3).map((ann) => (
                     <div key={ann.id} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70">
-                      <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
+                      <div className="flex items-center justify-between gap-2 text-xs text-slate-500 tabular-nums">
                         <span className="font-semibold text-emerald-700">
                           {ann.priority === 'urgent' ? 'Penting Sekali' : ann.priority === 'important' ? 'Penting' : 'Informasi'}
                         </span>
@@ -518,14 +524,14 @@ export function HomePage() {
             </div>
           </div>
 
-          <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
             <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
               <h2 className="text-base font-bold text-[#0A3D8F]">Dokumen Terbaru</h2>
-              <Link to="/dokumen" className="text-xs font-bold text-[#0B4EA2] hover:underline">
+              <Link to="/dokumen" className="text-xs font-bold text-[#0B4EA2] hover:underline whitespace-nowrap shrink-0">
                 Lihat Semua
               </Link>
             </div>
-            <div className="p-5">
+            <div className={`p-5 flex-1 flex flex-col ${documents.length === 0 ? 'justify-center' : 'justify-start'}`}>
               {documents.length === 0 ? (
                 <p className="text-sm text-slate-500 text-center py-6">
                   Belum ada dokumen publik yang diunggah admin.

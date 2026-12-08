@@ -14,13 +14,15 @@ import { AnimatePresence, motion } from 'motion/react';
 import { usePortalData } from '../../hooks/usePortalData';
 import { useToast } from '../../components/ToastContext';
 import { ConfirmModal } from '../../components/ConfirmModal';
+import { PrintPreviewModal } from '../../components/PrintPreviewModal';
 import {
   deletePpdbRegistration,
   listPpdbRegistrations,
   saveWebsiteSettings,
   updatePpdbStatus,
 } from '../../services/firestoreService';
-import { exportPpdbToExcel, exportPpdbToPdf } from '../../services/exportService';
+import { exportPpdbReceiptToPdf, exportPpdbToExcel, exportPpdbToPdf } from '../../services/exportService';
+import { formatIndonesianFullDayDate } from '../../utils/portalLogic';
 import type { PpdbRegistration } from '../../types/models';
 
 const STATUS_MAP: Record<PpdbRegistration['status'], { label: string; cls: string }> = {
@@ -31,7 +33,7 @@ const STATUS_MAP: Record<PpdbRegistration['status'], { label: string; cls: strin
 };
 
 export function AdminPpdbPage() {
-  const { settings, refreshPortalData } = usePortalData();
+  const { settings, profile, refreshPortalData } = usePortalData();
   const { showToast } = useToast();
 
   const [list, setList] = useState<PpdbRegistration[]>([]);
@@ -47,6 +49,8 @@ export function AdminPpdbPage() {
   const [rejectionReason, setRejectionReason] = useState('');
   const [notes, setNotes] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<PpdbRegistration | null>(null);
+  const [printListOpen, setPrintListOpen] = useState(false);
+  const [printSlipReg, setPrintSlipReg] = useState<PpdbRegistration | null>(null);
 
   const load = async () => {
     setLoading(true);
@@ -160,23 +164,32 @@ export function AdminPpdbPage() {
           <button
             type="button"
             onClick={() => exportPpdbToExcel(filtered)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold whitespace-nowrap shrink-0 transition-colors"
           >
             <FileSpreadsheet className="w-4 h-4" />
             Export Excel
           </button>
           <button
             type="button"
-            onClick={() => exportPpdbToPdf(filtered, settings.academicYear)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold"
+            onClick={() =>
+              exportPpdbToPdf(filtered, settings.academicYear, {
+                siteName: settings.siteName,
+                foundationName: settings.foundationName,
+                address: settings.address,
+                phone: settings.phone,
+                email: settings.email,
+                principalName: profile.principalName,
+              })
+            }
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold whitespace-nowrap shrink-0 transition-colors"
           >
             <FileDown className="w-4 h-4" />
             Export PDF
           </button>
           <button
             type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold"
+            onClick={() => setPrintListOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold whitespace-nowrap shrink-0 transition-colors"
           >
             <Printer className="w-4 h-4" />
             Cetak
@@ -220,7 +233,7 @@ export function AdminPpdbPage() {
           <div className="p-10 text-center text-sm text-slate-500">Belum ada pendaftar PPDB.</div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table className="w-full text-left border-collapse print-table">
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600">
                   <th className="px-4 py-3">No. Pendaftaran</th>
@@ -289,12 +302,24 @@ export function AdminPpdbPage() {
               exit={{ opacity: 0, scale: 0.96 }}
               className="relative z-10 w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-white rounded-2xl shadow-2xl p-6 space-y-5"
             >
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <div>
                   <span className="text-xs font-mono font-bold text-[#0A3D8F]">{detailReg.registrationNumber}</span>
                   <h3 className="text-lg font-extrabold text-slate-900">{detailReg.studentName}</h3>
                 </div>
-                <button type="button" onClick={() => setDetailReg(null)}><X className="w-5 h-5 text-slate-400" /></button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPrintSlipReg(detailReg)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold whitespace-nowrap"
+                  >
+                    <Printer className="w-3.5 h-3.5" />
+                    Cetak Bukti
+                  </button>
+                  <button type="button" onClick={() => setDetailReg(null)} aria-label="Tutup modal detail">
+                    <X className="w-5 h-5 text-slate-400" />
+                  </button>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-slate-50 p-4 rounded-xl border border-slate-200">
@@ -385,6 +410,180 @@ export function AdminPpdbPage() {
         onCancel={() => setDeleteTarget(null)}
         onConfirm={handleDelete}
       />
+
+      {/* Print Full PPDB List Modal */}
+      <PrintPreviewModal
+        open={printListOpen}
+        onClose={() => setPrintListOpen(false)}
+        documentTitle="Laporan Pendaftar Penerimaan Peserta Didik Baru (PPDB)"
+        documentSubtitle={`Tahun Ajaran ${settings.academicYear} · Total Data: ${filtered.length} Pendaftar`}
+        signatureRole="Ketua Panitia PPDB / Kepala Madrasah"
+        defaultLandscape
+        onDownloadPdf={() =>
+          exportPpdbToPdf(filtered, settings.academicYear, {
+            siteName: settings.siteName,
+            foundationName: settings.foundationName,
+            address: settings.address,
+            phone: settings.phone,
+            email: settings.email,
+            principalName: profile.principalName,
+          })
+        }
+      >
+        <div className="mb-4 grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+          <div className="p-2.5 rounded-lg border border-slate-300 bg-slate-50">
+            <span className="text-slate-500">Total Pendaftar</span>
+            <p className="font-extrabold text-slate-900 text-sm tabular-nums">{filtered.length}</p>
+          </div>
+          <div className="p-2.5 rounded-lg border border-slate-300 bg-slate-50">
+            <span className="text-slate-500">Diterima</span>
+            <p className="font-extrabold text-emerald-700 text-sm tabular-nums">
+              {filtered.filter((r) => r.status === 'accepted').length}
+            </p>
+          </div>
+          <div className="p-2.5 rounded-lg border border-slate-300 bg-slate-50">
+            <span className="text-slate-500">Terverifikasi</span>
+            <p className="font-extrabold text-blue-700 text-sm tabular-nums">
+              {filtered.filter((r) => r.status === 'verified').length}
+            </p>
+          </div>
+          <div className="p-2.5 rounded-lg border border-slate-300 bg-slate-50">
+            <span className="text-slate-500">Menunggu</span>
+            <p className="font-extrabold text-amber-700 text-sm tabular-nums">
+              {filtered.filter((r) => r.status === 'pending').length}
+            </p>
+          </div>
+        </div>
+
+        <table className="print-table text-left text-xs">
+          <thead>
+            <tr>
+              <th className="print-col-center print-col-nowrap w-12">No</th>
+              <th>No. Pendaftaran</th>
+              <th>Nama Calon Siswa</th>
+              <th className="print-col-center print-col-nowrap w-12">JK</th>
+              <th>TTL</th>
+              <th>Orang Tua / HP</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filtered.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="print-col-center py-6 text-slate-500">
+                  Belum ada data pendaftar PPDB.
+                </td>
+              </tr>
+            ) : (
+              filtered.map((r, idx) => (
+                <tr key={r.id}>
+                  <td className="print-col-center tabular-nums">{idx + 1}</td>
+                  <td className="font-mono font-bold">{r.registrationNumber}</td>
+                  <td className="font-semibold">{r.studentName}</td>
+                  <td className="print-col-center">{r.gender}</td>
+                  <td>{r.birthPlace}, {r.birthDate}</td>
+                  <td>
+                    <div>{r.parentName}</div>
+                    <div className="text-[10px] text-slate-500 tabular-nums">{r.parentPhone}</div>
+                  </td>
+                  <td className="font-semibold">{STATUS_MAP[r.status].label}</td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </PrintPreviewModal>
+
+      {/* Print Individual PPDB Applicant Slip Modal */}
+      {printSlipReg && (
+        <PrintPreviewModal
+          open={Boolean(printSlipReg)}
+          onClose={() => setPrintSlipReg(null)}
+          documentTitle="Bukti Pendaftaran Peserta Didik Baru (PPDB)"
+          documentSubtitle={`Tahun Ajaran ${printSlipReg.academicYear}`}
+          signatureRole="Panitia PPDB / Kepala Madrasah"
+          onDownloadPdf={() =>
+            exportPpdbReceiptToPdf(
+              {
+                registrationNumber: printSlipReg.registrationNumber,
+                academicYear: printSlipReg.academicYear,
+                studentName: printSlipReg.studentName,
+                nik: printSlipReg.nik,
+                gender: printSlipReg.gender,
+                birthPlace: printSlipReg.birthPlace,
+                birthDate: printSlipReg.birthDate,
+                previousSchool: printSlipReg.previousSchool,
+                parentName: printSlipReg.parentName,
+                parentPhone: printSlipReg.parentPhone,
+                address: printSlipReg.address,
+                statusLabel: STATUS_MAP[printSlipReg.status].label,
+                rejectionReason: printSlipReg.rejectionReason,
+                printedAtLabel: formatIndonesianFullDayDate(),
+              },
+              {
+                siteName: settings.siteName,
+                foundationName: settings.foundationName,
+                address: settings.address,
+                phone: settings.phone,
+                email: settings.email,
+                principalName: profile.principalName,
+              },
+            )
+          }
+        >
+          <div className="mb-5 p-4 rounded-xl border border-blue-300 bg-blue-50/70 text-center print-avoid-break">
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-600">Nomor Pendaftaran Resmi</p>
+            <p className="text-2xl font-extrabold font-mono text-[#0A3D8F] tracking-widest mt-1">
+              {printSlipReg.registrationNumber}
+            </p>
+          </div>
+
+          <table className="print-table text-xs sm:text-sm">
+            <tbody>
+              <tr>
+                <td className="bg-slate-50 font-bold w-48">Nama Calon Siswa</td>
+                <td className="font-semibold">{printSlipReg.studentName}</td>
+              </tr>
+              <tr>
+                <td className="bg-slate-50 font-bold">NIK Calon Siswa</td>
+                <td className="font-mono tabular-nums">{printSlipReg.nik}</td>
+              </tr>
+              <tr>
+                <td className="bg-slate-50 font-bold">Jenis Kelamin</td>
+                <td>
+                  {printSlipReg.gender === 'L' ? 'Laki-laki' : 'Perempuan'}
+                </td>
+              </tr>
+              <tr>
+                <td className="bg-slate-50 font-bold">Tempat, Tanggal Lahir</td>
+                <td>
+                  {printSlipReg.birthPlace}, {printSlipReg.birthDate}
+                </td>
+              </tr>
+              <tr>
+                <td className="bg-slate-50 font-bold">Asal TK / RA / PAUD</td>
+                <td>{printSlipReg.previousSchool || '-'}</td>
+              </tr>
+              <tr>
+                <td className="bg-slate-50 font-bold">Nama Orang Tua / Wali</td>
+                <td>{printSlipReg.parentName}</td>
+              </tr>
+              <tr>
+                <td className="bg-slate-50 font-bold">No. HP / WhatsApp</td>
+                <td className="tabular-nums">{printSlipReg.parentPhone}</td>
+              </tr>
+              <tr>
+                <td className="bg-slate-50 font-bold">Alamat Lengkap</td>
+                <td>{printSlipReg.address}</td>
+              </tr>
+              <tr>
+                <td className="bg-slate-50 font-bold">Status Verifikasi</td>
+                <td className="font-bold">{STATUS_MAP[printSlipReg.status].label}</td>
+              </tr>
+            </tbody>
+          </table>
+        </PrintPreviewModal>
+      )}
     </div>
   );
 }

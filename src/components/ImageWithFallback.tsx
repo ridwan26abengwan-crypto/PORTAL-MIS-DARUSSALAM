@@ -1,22 +1,32 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Image as ImageIcon } from 'lucide-react';
 
 interface ImageWithFallbackProps {
   src?: string;
+  fallbackSrc?: string;
   alt: string;
   className?: string;
   fallbackTitle?: string;
+  eager?: boolean;
 }
 
 export function ImageWithFallback({
   src,
+  fallbackSrc,
   alt,
   className = '',
   fallbackTitle,
+  eager = false,
 }: ImageWithFallbackProps) {
+  const [activeSrc, setActiveSrc] = useState(src || fallbackSrc || '');
   const [failed, setFailed] = useState(false);
 
-  if (!src || failed) {
+  useEffect(() => {
+    setActiveSrc(src || fallbackSrc || '');
+    setFailed(false);
+  }, [src, fallbackSrc]);
+
+  if (!activeSrc || failed) {
     return (
       <div
         className={`flex flex-col items-center justify-center bg-gradient-to-br from-blue-50 via-slate-100 to-emerald-50 text-slate-500 p-4 text-center ${className}`}
@@ -33,11 +43,17 @@ export function ImageWithFallback({
 
   return (
     <img
-      src={src}
+      src={activeSrc}
       alt={alt}
-      loading="lazy"
+      loading={eager ? 'eager' : 'lazy'}
       referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
+      onError={() => {
+        if (fallbackSrc && activeSrc !== fallbackSrc) {
+          setActiveSrc(fallbackSrc);
+        } else {
+          setFailed(true);
+        }
+      }}
       className={className}
     />
   );

@@ -242,7 +242,7 @@ export function AdminNewsPage() {
 
   return (
     <div className="space-y-5">
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 no-print">
         <div className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-100 self-start">
           <button
             type="button"
@@ -299,14 +299,14 @@ export function AdminNewsPage() {
             <div className="p-10 text-center text-sm text-slate-500">Belum ada berita.</div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+              <table className="w-full text-left border-collapse print-table">
                 <thead>
                   <tr className="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600">
                     <th className="px-4 py-3">Berita</th>
                     <th className="px-4 py-3">Kategori</th>
                     <th className="px-4 py-3">Tanggal</th>
                     <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3 text-right">Aksi</th>
+                    <th className="px-4 py-3 text-right no-print">Aksi</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-sm">
@@ -340,7 +340,7 @@ export function AdminNewsPage() {
                           {item.status === 'published' ? 'Diterbitkan' : 'Draft'}
                         </button>
                       </td>
-                      <td className="px-4 py-3 text-right whitespace-nowrap space-x-1">
+                      <td className="px-4 py-3 text-right whitespace-nowrap space-x-1 no-print">
                         <button
                           type="button"
                           onClick={() => setPreviewNews(item)}
@@ -370,7 +370,7 @@ export function AdminNewsPage() {
                   ))}
                 </tbody>
               </table>
-              <div className="px-4 pb-4">
+              <div className="px-4 pb-4 no-print">
                 <PaginationControls currentPage={pagedNews.currentPage} totalPages={pagedNews.totalPages} onPageChange={setPage} />
               </div>
             </div>
@@ -382,7 +382,7 @@ export function AdminNewsPage() {
             <div className="p-10 text-center text-sm text-slate-500">Belum ada pengumuman.</div>
           ) : (
             annList.map((ann) => (
-              <div key={ann.id} className="p-5 flex items-start justify-between gap-4">
+              <div key={ann.id} className="p-5 flex items-start justify-between gap-4 print-avoid-break">
                 <div>
                   <p className="text-xs font-semibold text-[#0C6B37]">
                     {ann.priority.toUpperCase()} · {ann.status === 'published' ? 'Diterbitkan' : 'Draft'} · {ann.publishedAt}
@@ -390,7 +390,7 @@ export function AdminNewsPage() {
                   <h3 className="text-base font-bold text-slate-900 mt-0.5">{ann.title}</h3>
                   <p className="text-sm text-slate-600 mt-1">{ann.content}</p>
                 </div>
-                <div className="flex items-center gap-1 shrink-0">
+                <div className="flex items-center gap-1 shrink-0 no-print">
                   <button
                     type="button"
                     onClick={() => openEditAnn(ann)}
