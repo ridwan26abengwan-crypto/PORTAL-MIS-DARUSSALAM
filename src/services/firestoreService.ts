@@ -17,6 +17,7 @@ import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 import { auth, db, storage } from '../firebase/config';
 import { OperationType, handleFirestoreError } from '../firebase/errors';
 import { ASSETS, DEFAULT_SCHOOL_PROFILE, DEFAULT_WEBSITE_SETTINGS } from '../data/defaults';
+import { optimizeImageForUpload } from '../utils/mediaUpload';
 import {
   generatePpdbRegistrationNumber,
   maskStudentName,
@@ -71,12 +72,13 @@ export async function logAdminActivity(
   }
 }
 
-// --- Upload Service (Firebase Storage primary, Express /api/upload fallback) ---
+// --- Upload Service (Express /api/upload primary, optional Firebase Storage fallback only when server route is absent) ---
 export async function uploadMediaFile(
   file: File,
   scope: 'admin' | 'ppdb',
 ): Promise<{ url: string; fileName: string; fileType: 'pdf' | 'docx' | 'xlsx' | 'other'; fileSize: number }> {
-  const ext = file.name.split('.').pop()?.toLowerCase() || '';
+  const preparedFile = await optimizeImageForUpload(file);
+  const ext = preparedFile.name.split('.').pop()?.toLowerCase() || '';
   const fileType: 'pdf' | 'docx' | 'xlsx' | 'other' =
     ext === 'pdf' ? 'pdf' : ext === 'docx' ? 'docx' : ext === 'xlsx' ? 'xlsx' : 'other';
 
@@ -84,7 +86,7 @@ export async function uploadMediaFile(
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result || ''));
     reader.onerror = () => reject(new Error('Gagal membaca berkas.'));
-    reader.readAsDataURL(file);
+    reader.readAsDataURL(preparedFile);
   });
 
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
@@ -93,13 +95,14 @@ export async function uploadMediaFile(
     headers.Authorization = `Bearer ${token}`;
   }
 
+  let canFallbackToFirebaseStorage = false;
   try {
     const response = await fetch('/api/upload', {
       method: 'POST',
       headers,
       body: JSON.stringify({
-        fileName: file.name,
-        mimeType: file.type,
+        fileName: preparedFile.name,
+        mimeType: preparedFile.type,
         base64Data,
         scope,
       }),
@@ -115,20 +118,51 @@ export async function uploadMediaFile(
     }
 
     const errJson = (await response.json().catch(() => ({}))) as { error?: string };
-    if (response.status >= 400 && response.status < 500 && response.status !== 404) {
-      throw new Error(errJson.error || 'Berkas gagal diunggah.');
+    if (response.status === 404) {
+      canFallbackToFirebaseStorage = true;
+    } else {
+      throw new Error(errJson.error || `Gagal mengunggah berkas (HTTP ${response.status}).`);
     }
   } catch (serverErr) {
-    if (serverErr instanceof Error && !serverErr.message.includes('fetch')) {
+    if (serverErr instanceof Error && !serverErr.message.toLowerCase().includes('fetch')) {
       throw serverErr;
     }
+    canFallbackToFirebaseStorage = true;
   }
 
-  const safeName = `${scope}-${Date.now()}-${sanitizeId(file.name.replace(/\.[^.]+$/, ''), 40)}.${ext}`;
-  const storageRef = ref(storage, `${scope}/${safeName}`);
-  await uploadBytes(storageRef, file);
-  const url = await getDownloadURL(storageRef);
-  return { url, fileName: file.name, fileType, fileSize: file.size };
+  if (!canFallbackToFirebaseStorage) {
+    throw new Error('Gagal mengunggah berkas ke server.');
+  }
+
+  try {
+    const safeName = `${scope}-${Date.now()}-${sanitizeId(preparedFile.name.replace(/\.[^.]+$/, ''), 40)}.${ext}`;
+    const storageRef = ref(storage, `${scope}/${safeName}`);
+    await uploadBytes(storageRef, preparedFile);
+    const url = await getDownloadURL(storageRef);
+    return { url, fileName: preparedFile.name, fileType, fileSize: preparedFile.size };
+  } catch (storageErr) {
+    const code =
+      storageErr && typeof storageErr === 'object' && 'code' in storageErr
+        ? String((storageErr as { code?: unknown }).code)
+        : '';
+    if (
+      code === 'storage/unknown' ||
+      code === 'storage/bucket-not-found' ||
+      code === 'storage/project-not-found'
+    ) {
+      throw new Error(
+        'Server unggahan tidak tersedia dan bucket Firebase Storage belum diaktifkan pada proyek Firebase ini. Aktifkan Firebase Storage di Firebase Console atau jalankan melalui server aplikasi resmi.',
+      );
+    }
+    if (code === 'storage/unauthorized') {
+      throw new Error('Izin unggahan Firebase Storage ditolak. Periksa aturan Storage Rules pada Firebase Console.');
+    }
+    throw new Error(
+      storageErr instanceof Error
+        ? storageErr.message
+        : 'Gagal mengunggah berkas ke Firebase Storage.',
+    );
+  }
 }
 
 // --- Settings & Profile ---

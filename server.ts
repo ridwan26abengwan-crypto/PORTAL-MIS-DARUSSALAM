@@ -1,5 +1,6 @@
 import express from 'express';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import crypto from 'crypto';
 import dotenv from 'dotenv';
@@ -8,24 +9,55 @@ dotenv.config();
 
 const PORT = 3000;
 const ROOT_DIR = process.cwd();
-const UPLOADS_DIR = path.resolve(ROOT_DIR, 'uploads');
+const PRIMARY_UPLOADS_DIR = path.resolve(ROOT_DIR, 'uploads');
+const FALLBACK_UPLOADS_DIR = path.resolve(os.tmpdir(), 'mis-darussalam-uploads');
 const DIST_DIR = path.resolve(ROOT_DIR, 'dist');
 
-if (!fs.existsSync(UPLOADS_DIR)) {
-  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+function resolveWritableUploadsDir(): string {
+  for (const dir of [PRIMARY_UPLOADS_DIR, FALLBACK_UPLOADS_DIR]) {
+    try {
+      fs.mkdirSync(dir, { recursive: true });
+      fs.accessSync(dir, fs.constants.W_OK);
+      return dir;
+    } catch {
+      // Try next writable directory
+    }
+  }
+  return FALLBACK_UPLOADS_DIR;
 }
 
+const ACTIVE_UPLOADS_DIR = resolveWritableUploadsDir();
+
 const ALLOWED_EXTENSIONS: Record<string, string[]> = {
-  '.jpg': ['image/jpeg'],
-  '.jpeg': ['image/jpeg'],
+  '.jpg': ['image/jpeg', 'image/jpg', 'image/pjpeg'],
+  '.jpeg': ['image/jpeg', 'image/jpg', 'image/pjpeg'],
   '.png': ['image/png'],
   '.webp': ['image/webp'],
-  '.pdf': ['application/pdf'],
-  '.docx': ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/octet-stream'],
-  '.xlsx': ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/octet-stream'],
+  '.svg': ['image/svg+xml'],
+  '.ico': ['image/x-icon', 'image/vnd.microsoft.icon', 'image/ico'],
+  '.pdf': ['application/pdf', 'application/octet-stream'],
+  '.docx': [
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/msword',
+    'application/octet-stream',
+  ],
+  '.xlsx': [
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'application/vnd.ms-excel',
+    'application/octet-stream',
+  ],
 };
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
+
+function isSafeSvgBuffer(buffer: Buffer): boolean {
+  const text = buffer.toString('utf8');
+  if (!/<svg[\s>]/i.test(text)) return false;
+  if (/<\s*(script|foreignObject|iframe|object|embed)\b/i.test(text)) return false;
+  if (/\son[a-z]+\s*=/i.test(text)) return false;
+  if (/javascript\s*:/i.test(text)) return false;
+  return true;
+}
 
 let cachedCerts: Record<string, string> = {};
 let certsFetchedAt = 0;
@@ -92,7 +124,7 @@ function getFileTypeCategory(ext: string): 'pdf' | 'docx' | 'xlsx' | 'other' {
 async function startServer() {
   const app = express();
   app.disable('x-powered-by');
-  app.use(express.json({ limit: '8mb' }));
+  app.use(express.json({ limit: '12mb' }));
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true, service: 'mis-darussalam-wanasari' });
@@ -136,7 +168,7 @@ async function startServer() {
       const rawExt = path.extname(body.fileName).toLowerCase();
       const allowedMimes = ALLOWED_EXTENSIONS[rawExt];
       if (!allowedMimes) {
-        res.status(400).json({ error: 'Tipe berkas tidak diizinkan. Gunakan JPG, PNG, WEBP, PDF, DOCX, atau XLSX.' });
+        res.status(400).json({ error: 'Tipe berkas tidak diizinkan. Gunakan JPG, PNG, WEBP, SVG, ICO, PDF, DOCX, atau XLSX.' });
         return;
       }
 
@@ -145,7 +177,8 @@ async function startServer() {
         return;
       }
 
-      if (!allowedMimes.includes(body.mimeType) && body.mimeType !== '') {
+      const normalizedMime = body.mimeType.trim().toLowerCase();
+      if (normalizedMime !== '' && !allowedMimes.includes(normalizedMime)) {
         res.status(400).json({ error: 'Format MIME berkas tidak sesuai.' });
         return;
       }
@@ -157,11 +190,17 @@ async function startServer() {
         return;
       }
 
+      if (rawExt === '.svg' && !isSafeSvgBuffer(buffer)) {
+        res.status(400).json({ error: 'Berkas SVG mengandung elemen tidak aman atau format tidak valid.' });
+        return;
+      }
+
       const safeBase = path.basename(body.fileName, rawExt).replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 48) || 'berkas';
       const uniqueName = `${scope}-${Date.now()}-${crypto.randomBytes(4).toString('hex')}-${safeBase}${rawExt}`;
-      const targetPath = path.resolve(UPLOADS_DIR, uniqueName);
+      const writeDir = resolveWritableUploadsDir();
+      const targetPath = path.resolve(writeDir, uniqueName);
 
-      if (!targetPath.startsWith(UPLOADS_DIR + path.sep)) {
+      if (!targetPath.startsWith(writeDir + path.sep)) {
         res.status(400).json({ error: 'Path berkas tidak valid.' });
         return;
       }
@@ -176,19 +215,48 @@ async function startServer() {
       });
     } catch (err) {
       console.error('Upload error:', err);
-      res.status(500).json({ error: 'Gagal memproses unggahan berkas.' });
+      res.status(500).json({ error: 'Gagal memproses unggahan berkas pada server.' });
     }
   });
 
   app.get('/uploads/:filename', (req, res) => {
     const safeName = path.basename(req.params.filename);
-    const resolved = path.resolve(UPLOADS_DIR, safeName);
-    if (!resolved.startsWith(UPLOADS_DIR + path.sep) || !fs.existsSync(resolved)) {
+    const searchDirs = Array.from(new Set([ACTIVE_UPLOADS_DIR, PRIMARY_UPLOADS_DIR, FALLBACK_UPLOADS_DIR]));
+    let resolvedFile: string | null = null;
+
+    for (const dir of searchDirs) {
+      const candidate = path.resolve(dir, safeName);
+      if (candidate.startsWith(dir + path.sep) && fs.existsSync(candidate)) {
+        resolvedFile = candidate;
+        break;
+      }
+    }
+
+    if (!resolvedFile) {
       res.status(404).send('Berkas tidak ditemukan.');
       return;
     }
+
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.sendFile(resolved);
+    if (safeName.toLowerCase().endsWith('.svg')) {
+      res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'");
+    }
+    res.sendFile(resolvedFile);
+  });
+
+  app.use((err: unknown, req: express.Request, res: express.Response, next: express.NextFunction) => {
+    if (req.path === '/api/upload' && err && typeof err === 'object') {
+      const errObj = err as { type?: string; status?: number; message?: string };
+      if (errObj.type === 'entity.too.large' || errObj.status === 413) {
+        res.status(413).json({ error: 'Ukuran berkas terlalu besar untuk diproses server (maksimal 5 MB).' });
+        return;
+      }
+      if (errObj.status === 400) {
+        res.status(400).json({ error: 'Format permintaan unggahan tidak valid.' });
+        return;
+      }
+    }
+    next(err);
   });
 
   if (process.env.NODE_ENV !== 'production') {
